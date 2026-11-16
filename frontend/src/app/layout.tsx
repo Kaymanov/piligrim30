@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import Script from 'next/script';
 import './globals.css';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
 import { HomepageProvider } from '@/components/providers/HomepageProvider';
@@ -9,6 +10,7 @@ import { getSEOConfiguration, productionIndexingAllowed, PRODUCTION_ORIGIN } fro
 import { OrganizationSchema } from '@/components/seo/JsonLd';
 import { Analytics } from '@/components/seo/Analytics';
 import { analyticsIDs } from '@/lib/analytics';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 export const dynamic = 'force-dynamic';
 export const viewport: Viewport = { themeColor: '#ffffff' };
@@ -22,5 +24,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const data = await getHomepageSSR();
   const counters = analyticsIDs(data?.settings || {});
-  return <html lang="ru" className={`${golos.variable} antialiased`} suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('theme');document.documentElement.classList.toggle('dark',t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches));}catch(e){}})();` }} /></head><body><ThemeProvider><HomepageProvider data={data}><SiteShell>{children}</SiteShell><OrganizationSchema />{productionIndexingAllowed() && (counters.yandex || counters.google) && <Analytics {...counters} />}</HomepageProvider></ThemeProvider></body></html>;
+  return <html lang="ru" className={`${golos.variable} antialiased`} suppressHydrationWarning><head><Script id="piligrim-theme-init" strategy="beforeInteractive">{THEME_INIT_SCRIPT}</Script></head><body><ThemeProvider><HomepageProvider data={data}><SiteShell>{children}</SiteShell><OrganizationSchema />{productionIndexingAllowed() && (counters.yandex || counters.google) && <Analytics {...counters} />}</HomepageProvider></ThemeProvider></body></html>;
 }

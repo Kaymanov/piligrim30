@@ -98,7 +98,7 @@ function Debts({ s }: { s: HomeSection }) {
   );
 }
 function Cases({ s, showMocks }: { s: HomeSection; showMocks: boolean }) {
-  return <section id={s.key} className="p-section p-section-tint"><div className="p-container"><SectionHeading section={s} />{showMocks && !s.records?.length ? <CaseMockGrid /> : <CaseGrid records={(s.records || []) as Case[]} />}{s.side_title && s.secondary.label && <div className="p-case-followup"><div className="p-case-followup-copy p-feature-icons"><span className="p-icon-well"><LegalIcon name="memo-search" size={24} /></span><div><strong>{s.side_title}</strong>{s.side_text && <p>{s.side_text}</p>}</div></div><Action action={s.secondary} secondary icon="messages-text" /></div>}</div></section>;
+  return <section id={s.key} className="p-section p-section-tint"><div className="p-container"><SectionHeading section={s} />{showMocks && !s.records?.length ? <CaseMockGrid /> : <CaseGrid records={((s.records || []) as Case[]).slice(0, 3)} />}{s.side_title && s.secondary.label && <div className="p-case-followup"><div className="p-case-followup-copy p-feature-icons"><span className="p-icon-well"><LegalIcon name="memo-search" size={24} /></span><div><strong>{s.side_title}</strong>{s.side_text && <p>{s.side_text}</p>}</div></div><Action action={s.secondary} secondary icon="messages-text" /></div>}</div></section>;
 }
 function Team({ s }: { s: HomeSection }) {
   const data = useHomepage(); const t = useCopy();
