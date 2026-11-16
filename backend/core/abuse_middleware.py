@@ -19,8 +19,9 @@ class AbuseProtectionMiddleware:
         path = request.path_info
         is_lead = path.startswith(('/api/v1/leads/', '/api/v1/leads.'))
         is_chat = path.startswith('/api/v1/chat/')
+        is_quiz = path.rstrip('/') == '/api/v1/homepage/quiz-result'
         is_login = path.rstrip('/') == '/admin/login'
-        if request.method in ('GET', 'HEAD', 'OPTIONS') or not (is_lead or is_chat or is_login):
+        if request.method in ('GET', 'HEAD', 'OPTIONS') or not (is_lead or is_chat or is_quiz or is_login):
             return self.get_response(request)
 
         release = None
@@ -32,8 +33,8 @@ class AbuseProtectionMiddleware:
                 # Normal Django admin still performs its own CSRF and authentication.
                 return self.get_response(request)
 
-            scope = 'lead' if is_lead else 'chat'
-            enforce_limit(scope, identity, 5 if is_lead else 10, 60)
+            scope = 'lead' if is_lead else 'quiz-result' if is_quiz else 'chat'
+            enforce_limit(scope, identity, 5 if is_lead else 15 if is_quiz else 10, 60)
             enforce_limit(scope + '-hour', identity, 20 if is_lead else 60, 3600)
             try:
                 length = int(request.META.get('CONTENT_LENGTH') or 0)

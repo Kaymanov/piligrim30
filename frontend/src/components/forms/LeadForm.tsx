@@ -1,226 +1,81 @@
-"use client";
+'use client';
+import { useEffect, useId, useRef, useState } from 'react';
+import Link from 'next/link';
+import { getCSRFToken, submitLead, submitQuizLead, submitCallback, type LeadData } from '@/lib/api';
+import { useCopy, useHomepage } from '@/components/providers/HomepageProvider';
+import type { QuizResult } from '@/lib/homepage';
+import { LegalIcon } from '@/components/ui/LegalIcon';
+import { trackLeadSubmitted } from '@/lib/analytics';
 
-import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { getCSRFToken, submitLead } from "@/lib/api";
-
-type FormState = "idle" | "submitting" | "success" | "error";
-
-interface LeadFormProps {
-  sourcePage?: string;
-  className?: string;
-}
-
-export function LeadForm({ sourcePage, className }: LeadFormProps) {
-  const [state, setState] = useState<FormState>("idle");
+export function LeadForm({ sourcePage, quiz, lawyer, callback = false }: { sourcePage?: string; quiz?: QuizResult; lawyer?: number; callback?: boolean }) {
+  const t = useCopy();
+  const data = useHomepage();
+  const id = useId();
+  const ts = useRef(0);
+  const interacted = useRef(false);
+  const requestId = useRef<string | null>(null);
+  const pending = useRef(false);
+  const [state, setState] = useState<'form' | 'sending' | 'success'>('form');
+  const [fields, setFields] = useState({ name: '', phone: '', message: '', consent: false, channel: 'phone', website: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    message: "",
-    consent_accepted: false,
-  });
+  useEffect(() => { ts.current = Date.now(); getCSRFToken().catch(() => {}); }, []);
+  const error = (key: string) => errors[key] ? <p className="p-field-error" id={`${id}-${key}-error`}>{errors[key]}</p> : null;
+  const attrs = (key: string) => ({ id: `${id}-${key}`, 'aria-invalid': !!errors[key], 'aria-describedby': [errors[key] ? `${id}-${key}-error` : '', key === 'phone' && fields.channel === 'max' && !callback ? `${id}-max-phone-hint` : ''].filter(Boolean).join(' ') || undefined });
 
-  // Anti-bot fields
-  const timestampRef = useRef<number>(Date.now());
-  const interactedRef = useRef(false);
-  const honeypotRef = useRef("");
-
-  // Get CSRF token on mount
-  useEffect(() => {
-    getCSRFToken().catch(() => {});
-  }, []);
-
-  // Track user interaction
-  useEffect(() => {
-    const handler = () => {
-      interactedRef.current = true;
-    };
-    document.addEventListener("mousemove", handler, { once: true });
-    document.addEventListener("touchstart", handler, { once: true });
-    document.addEventListener("keydown", handler, { once: true });
-    return () => {
-      document.removeEventListener("mousemove", handler);
-      document.removeEventListener("touchstart", handler);
-      document.removeEventListener("keydown", handler);
-    };
-  }, []);
-
-  const validate = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = "Введите номер телефона";
-    } else if (!/^\+?[\d\s\-()]{7,20}$/.test(formData.phone.trim())) {
-      newErrors.phone = "Введите корректный номер телефона";
-    }
-
-    if (!formData.consent_accepted) {
-      newErrors.consent = "Необходимо согласие на обработку данных";
-    }
-
-    if (formData.name && formData.name.trim().length < 2) {
-      newErrors.name = "Имя должно содержать минимум 2 символа";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!validate()) return;
-
-    setState("submitting");
-    setErrors({});
-
+    if (pending.current || data?.version === 'draft') return;
+    const invalid: Record<string, string> = {};
+    const digits = fields.phone.replace(/\D/g, '');
+    if (!/^(7|8)\d{10}$/.test(digits)) invalid.phone = t('form.phone_error');
+    if (fields.name.trim() && fields.name.trim().length < 2) invalid.name = t('form.name_error');
+    if (!fields.consent) invalid.consent = t('form.consent_error');
+    setErrors(invalid);
+    if (Object.keys(invalid).length) { document.getElementById(`${id}-${Object.keys(invalid)[0]}`)?.focus(); return; }
+    pending.current = true;
+    setState('sending');
+    requestId.current ??= crypto.randomUUID();
+    const payload: LeadData = {
+      name: fields.name.trim() || undefined, phone: `+7${digits.slice(1)}`, message: fields.message,
+      consent_accepted: fields.consent, source_page: window.location.href,
+      contact_method: fields.channel as 'phone' | 'max',
+      preferred_lawyer: lawyer, request_id: requestId.current, website: fields.website, _ts: ts.current, _hid: interacted.current ? '1' : '',
+      ...(quiz ? { quiz_answers: quiz.answers, quiz_rules_version: typeof quiz.version === 'number' ? quiz.version : undefined } : {}),
+    };
+    const params = new URLSearchParams(window.location.search);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const) if (params.get(key)) payload[key] = params.get(key)!;
     try {
-      await submitLead({
-        name: formData.name || undefined,
-        phone: formData.phone,
-        message: formData.message || undefined,
-        consent_accepted: formData.consent_accepted,
-        source_page: sourcePage || window.location.href,
-        website: honeypotRef.current, // honeypot
-        _ts: timestampRef.current, // timestamp trap
-        _hid: interactedRef.current ? "1" : "", // behavioral trap
-      });
-      setState("success");
-    } catch (err: unknown) {
-      setState("error");
-      if (err && typeof err === "object" && "data" in err) {
-        const apiErr = err as { data: Record<string, string[]> };
-        if (apiErr.data) {
-          const fieldErrors: Record<string, string> = {};
-          for (const [key, messages] of Object.entries(apiErr.data)) {
-            if (Array.isArray(messages)) {
-              fieldErrors[key] = messages[0];
-            }
-          }
-          setErrors(fieldErrors);
+      await (quiz ? submitQuizLead : callback ? submitCallback : submitLead)(payload);
+      setState('success');
+      trackLeadSubmitted(quiz ? 'quiz' : callback ? 'callback' : 'contact');
+    } catch (err) {
+      const nextErrors: Record<string, string> = { server: t('form.server_error') };
+      if (err && typeof err === 'object' && 'data' in err) {
+        const api = (err as { data: Record<string, unknown> | null }).data;
+        const mapping: Record<string, string> = { name: 'name', phone: 'phone', consent_accepted: 'consent' };
+        for (const [key, field] of Object.entries(mapping)) {
+          const value = api?.[key];
+          if (Array.isArray(value) && typeof value[0] === 'string') nextErrors[field] = value[0];
         }
       }
-    }
-  };
-
-  if (state === "success") {
-    return (
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className={`rounded-2xl bg-green-50 p-8 text-center dark:bg-green-900/20 ${className}`}
-        >
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40">
-            <svg
-              className="h-8 w-8 text-green-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-          </div>
-          <h3 className="text-xl font-bold text-green-900 dark:text-green-100">
-            Заявка отправлена
-          </h3>
-          <p className="mt-2 text-green-700 dark:text-green-300">
-            Юрист свяжется с вами в ближайшее время
-          </p>
-        </motion.div>
-      </AnimatePresence>
-    );
+      setErrors(nextErrors);
+      setState('form');
+    } finally { pending.current = false; }
   }
-
-  return (
-    <form onSubmit={handleSubmit} className={className} noValidate>
-      {/* Honeypot — hidden from users */}
-      <input
-        type="text"
-        name="website"
-        tabIndex={-1}
-        autoComplete="off"
-        className="absolute -left-[9999px] opacity-0"
-        onChange={(e) => {
-          honeypotRef.current = e.target.value;
-        }}
-      />
-
-      <div className="space-y-4">
-        <Input
-          label="Имя"
-          type="text"
-          value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          error={errors.name}
-        />
-
-        <Input
-          label="Телефон *"
-          type="tel"
-          value={formData.phone}
-          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-          error={errors.phone}
-          required
-        />
-
-        <Input
-          label="Сообщение"
-          type="text"
-          value={formData.message}
-          onChange={(e) =>
-            setFormData({ ...formData, message: e.target.value })
-          }
-        />
-
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={formData.consent_accepted}
-            onChange={(e) =>
-              setFormData({ ...formData, consent_accepted: e.target.checked })
-            }
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-900 focus:ring-sky-500"
-          />
-          <span className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Отправляя формы на данном сайте, вы даете{" "}
-            <a href="/personal-data-consent" className="text-sky-600 hover:underline">
-              согласие на обработку персональных данных
-            </a>{" "}
-            в соответствии с ФЗ от 27.07.2006 № 152-ФЗ. Отправляя свои данные, Вы соглашаетесь с{" "}
-            <a href="/privacy-policy" className="text-sky-600 hover:underline">
-              политикой конфиденциальности
-            </a>
-            . Также представляете право на осуществление оператору исходящих звонков на указанный Вами номер телефона.
-          </span>
-        </label>
-        {errors.consent && (
-          <p className="text-sm text-red-500">{errors.consent}</p>
-        )}
-
-        {state === "error" && !Object.keys(errors).length && (
-          <p className="text-sm text-red-500">
-            Произошла ошибка. Попробуйте ещё раз.
-          </p>
-        )}
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full"
-          disabled={state === "submitting"}
-        >
-          {state === "submitting" ? "Отправка..." : "Получить консультацию"}
-        </Button>
-      </div>
-    </form>
-  );
+  if (state === 'success') return <div className="p-form-success p-feature-icons" role="status"><span className="p-icon-well"><LegalIcon name="memo-list-shield" size={32} /></span><h3>{t('form.success_title')}</h3><p>{t('form.success_text')}</p></div>;
+  const selectedLawyer = data?.team.find(x => x.id === lawyer);
+  return <form className="p-form" noValidate onSubmit={submit} onPointerDown={() => { interacted.current = true; }} onKeyDown={() => { interacted.current = true; }} aria-busy={state === 'sending'} data-source={sourcePage}>
+    {selectedLawyer && <p className="p-form-lawyer">{selectedLawyer.name} · {selectedLawyer.role}</p>}
+    <div className="p-honeypot" aria-hidden="true"><label htmlFor={`${id}-website`}>Website</label><input id={`${id}-website`} name="website" tabIndex={-1} autoComplete="off" value={fields.website} onChange={e => setFields({ ...fields, website: e.target.value })} /></div>
+    <div className="p-form-row">
+      <div className="p-form-field"><label htmlFor={`${id}-name`}>{t('form.name')} <span className="p-form-optional">{t('form.optional')}</span></label><input {...attrs('name')} name="name" autoComplete="name" placeholder={t('form.name_placeholder')} value={fields.name} maxLength={150} disabled={state === 'sending'} onChange={e => setFields({ ...fields, name: e.target.value })} />{error('name')}</div>
+      <div className="p-form-field"><label htmlFor={`${id}-phone`}>{t('form.phone')} <span className="p-form-required" aria-hidden="true">*</span></label><input {...attrs('phone')} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder={t('form.phone_placeholder')} value={fields.phone} maxLength={24} disabled={state === 'sending'} onChange={e => setFields({ ...fields, phone: e.target.value })} required />{error('phone')}</div>
+    </div>
+    <div className="p-form-field"><label htmlFor={`${id}-message`}>{t('form.message')} <span className="p-form-optional">{t('form.optional')}</span></label><textarea {...attrs('message')} name="message" autoComplete="off" rows={3} placeholder={t('form.message_placeholder')} value={fields.message} maxLength={2000} disabled={state === 'sending'} onChange={e => setFields({ ...fields, message: e.target.value })} /></div>
+    {!callback && <fieldset className="p-channel" disabled={state === 'sending'}><legend>{t('form.channel')}</legend><div className="p-channel-options">{['phone', 'max'].map(channel => <label key={channel} className={fields.channel === channel ? 'selected' : ''}><input className="sr-only" type="radio" name={`${id}-channel`} value={channel} checked={fields.channel === channel} onChange={() => setFields({ ...fields, channel })} /><LegalIcon name={channel === 'phone' ? 'phone' : 'max'} size={21} />{t(channel === 'phone' ? 'form.call' : 'form.max')}</label>)}</div>{fields.channel === 'max' && <small id={`${id}-max-phone-hint`}>{t('form.max_phone_hint')}</small>}</fieldset>}
+    <div><label className="p-consent" htmlFor={`${id}-consent`}><input {...attrs('consent')} name="consent_accepted" type="checkbox" checked={fields.consent} required disabled={state === 'sending'} onChange={e => setFields({ ...fields, consent: e.target.checked })} /><span>{t('form.consent')}</span></label>{error('consent')}</div>
+    {errors.server && <p className="p-field-error" role="alert">{errors.server}</p>}
+    <button className="p-button p-form-submit" type="submit" disabled={state === 'sending' || data?.version === 'draft'}>{state === 'sending' ? <span className="p-form-spinner" aria-hidden="true" /> : <LegalIcon name={quiz ? 'memo-share' : callback ? 'phone' : 'memo-check-circle'} size={21} />}{state === 'sending' ? t('form.submitting') : quiz ? t('quiz.send') : callback ? t('callback.submit') : t('form.submit')}</button>
+    <p className="p-form-legal">{t('form.legal_before_consent')} <Link href="/personal-data-consent">{t('form.legal_consent')}</Link> {t('form.legal_before_privacy')} <Link href="/privacy-policy">{t('form.legal_privacy')}</Link>. {t('form.legal_calls')}</p>
+  </form>;
 }

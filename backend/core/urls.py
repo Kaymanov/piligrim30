@@ -12,6 +12,7 @@ urlpatterns = [
     path("ckeditor5/image_upload/", upload_file_webp, name="ck_editor_5_upload_file"),
 
     path('api/v1/', include([
+        path('', include('apps.homepage.urls')),
         path('health/', health_check, name='health_check'),
         path('seo/', include('apps.seo.urls')),
         path('', include('apps.pages.urls')),

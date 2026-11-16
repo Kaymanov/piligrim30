@@ -1,6 +1,6 @@
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
-import { ServicePage } from "@/components/templates/ServicePage";
+import { ServicePage } from "@/components/templates/ManagedServicePage";
 
 export const generateMetadata = staticMetadata("/spisanie-dolgov", {
   title: "Законное освобождение от долгов в Астрахани",
@@ -13,8 +13,12 @@ export default function SpisanieDolgovPage() {
     <>
     <StaticSchema path="/spisanie-dolgov" />
     <ServicePage
+      slug="spisanie-dolgov"
       title="Освобождение от долгов"
       h1="Освобождение от долгов в Астрахани"
+      bankruptcy
+      heroImage="/images/bankruptcy-consultation.webp"
+      supportImage="/images/bankruptcy-property.webp"
       description="Законные способы избавиться от непосильной долговой нагрузки. Разберём вашу ситуацию и предложим оптимальный путь решения."
       whenNeeded={[
         "Кредиты и микрозаймы стали непосильными",

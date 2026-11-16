@@ -16,6 +16,7 @@ export function openCallback() {
   window.dispatchEvent(new CustomEvent(MODAL_EVENTS.OPEN_CALLBACK));
 }
 
-export function openLeadModal() {
-  window.dispatchEvent(new CustomEvent(MODAL_EVENTS.OPEN_LEAD));
+export function openLeadModal(options?: unknown) {
+  const detail = options && typeof options === 'object' && 'lawyer' in options ? options : undefined;
+  window.dispatchEvent(new CustomEvent(MODAL_EVENTS.OPEN_LEAD, { detail }));
 }

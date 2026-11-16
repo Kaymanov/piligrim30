@@ -19,6 +19,9 @@ def send_lead_notification(lead):
 
     subject = f"Новая заявка с сайта Правовой Пилигрим ({lead.get_lead_type_display()})"
 
+    import json
+    quiz_context = json.dumps(lead.quiz_result, ensure_ascii=False, indent=2) if lead.quiz_result else '—'
+
     # Build UTM info
     utm_parts = []
     if lead.utm_source:
@@ -41,11 +44,17 @@ def send_lead_notification(lead):
 --- Контактная информация ---
 Имя: {lead.name or '—'}
 Телефон: {lead.phone or '—'}
+Способ связи: {lead.get_contact_method_display()}
+Контакт MAX: {lead.max_contact or "—"}
+Предпочтительный юрист: {lead.lawyer_name or "—"}
 Email: {lead.email or '—'}
 
 --- Детали ---
 Сообщение: {lead.message or '—'}
 Сумма долга: {lead.debt_amount or '—'}
+Версия квиза: {lead.quiz_rules_version or '—'}
+Результат и ответы квиза:
+{quiz_context}
 
 --- Аналитика ---
 Страница: {lead.source_page or '—'}

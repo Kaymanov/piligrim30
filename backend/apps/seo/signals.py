@@ -8,7 +8,7 @@ from apps.cases.models import Case
 from apps.pages.models import Page
 from apps.services.models import Service
 from .models import SEOPage, SEOConfiguration
-from .routes import STATIC_ROUTES
+from .routes import STATIC_ROUTES, dynamic_path
 from .tasks import notify_indexnow, PRODUCTION_ORIGIN
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,14 @@ def public_path(instance):
     if isinstance(instance, Case):
         return '/cases/' + instance.slug
     path = '/' + instance.slug
-    return path if path in STATIC_ROUTES else None
+    return path if path in STATIC_ROUTES else dynamic_path(instance.slug)
+
+
+@receiver(post_save, sender='homepage.HomePage')
+def notify_homepage_publication(sender, instance, raw=False, update_fields=None, **kwargs):
+    if (not raw and settings.SITE_URL == PRODUCTION_ORIGIN and instance.version
+            and (update_fields is None or 'published_payload' in update_fields)):
+        enqueue(['/'])
 
 
 def enqueue(paths):

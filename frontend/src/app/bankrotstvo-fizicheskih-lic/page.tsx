@@ -1,6 +1,6 @@
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
-import { ServicePage } from "@/components/templates/ServicePage";
+import { ServicePage } from "@/components/templates/ManagedServicePage";
 
 export const generateMetadata = staticMetadata("/bankrotstvo-fizicheskih-lic", {
   title: "Банкротство физических лиц в Астрахани под ключ",
@@ -13,11 +13,15 @@ export default function BankrotstvoPage() {
     <>
     <StaticSchema path="/bankrotstvo-fizicheskih-lic" />
     <ServicePage
+      slug="bankrotstvo-fizicheskih-lic"
       title="Банкротство физических лиц"
       h1="Банкротство физических лиц в Астрахани"
-      description="Поможем законно списать долги через процедуру банкротства. Полное юридическое сопровождение от консультации до получения определения суда."
+      description="Разберём обязательства, подготовим документы и будем сопровождать процедуру освобождения от долгов. Объясним возможные действия и обстоятельства, которые нужно проверить."
+      bankruptcy
+      heroImage="/images/bankruptcy-consultation.webp"
+      supportImage="/images/bankruptcy-property.webp"
       whenNeeded={[
-        "Общая сумма долгов превышает 300 000 ₽",
+        "Обязательства перед несколькими кредиторами",
         "Нет возможности платить по кредитам",
         "Есть просрочки более 3 месяцев",
         "Звонят коллекторы и угрожают",
@@ -47,8 +51,8 @@ export default function BankrotstvoPage() {
           description: "Получение определения суда об освобождении от долгов",
         },
         {
-          title: "Новая жизнь",
-          description: "Финансовая свобода без долгового груза",
+          title: "Завершение работы",
+          description: "Разъясним результат и дальнейшие действия по вашему делу",
         },
       ]}
     />

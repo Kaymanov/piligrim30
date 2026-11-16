@@ -4,6 +4,15 @@ import os
 from .settings import *  # noqa: F403
 
 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}}
+# Optional isolated PostgreSQL for release/migration checks. Never accept a VPS
+# host or a non-test database through this setting.
+if os.environ.get('PILIGRIM_TEST_DATABASE_URL'):
+    from urllib.parse import urlparse
+    test_database_url = os.environ['PILIGRIM_TEST_DATABASE_URL']
+    parsed_test_database = urlparse(test_database_url)
+    if parsed_test_database.hostname not in ('localhost', '127.0.0.1') or not parsed_test_database.path.endswith('_test'):
+        raise ValueError('Release tests require a local database with a name ending in _test')
+    DATABASES = {'default': env.db_url_config(test_database_url)}
 CACHES = {
     'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
     'security': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'security-tests'},

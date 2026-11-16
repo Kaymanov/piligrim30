@@ -19,6 +19,15 @@ class Lead(models.Model):
     message = models.TextField(blank=True, verbose_name=_("Сообщение"))
     debt_amount = models.CharField(max_length=100, blank=True, verbose_name=_("Сумма долга"))
     
+    contact_method = models.CharField("Способ связи", choices=[('phone', 'Звонок'), ('max', 'MAX')], max_length=10, default='phone', db_default='phone')
+    max_contact = models.CharField("Контакт в MAX", max_length=300, blank=True, default='', db_default='')
+    preferred_lawyer = models.ForeignKey('homepage.TeamMember', verbose_name="Предпочтительный юрист", on_delete=models.SET_NULL, null=True, blank=True)
+    lawyer_name = models.CharField("Имя юриста в момент заявки", max_length=150, blank=True, default='', db_default='')
+    quiz_answers = models.JSONField("Ответы квиза", default=dict, db_default={}, blank=True)
+    quiz_result = models.JSONField("Предварительный результат", default=dict, db_default={}, blank=True)
+    quiz_rules_version = models.PositiveIntegerField("Версия квиза", null=True, blank=True)
+    request_id = models.UUIDField("Ключ повторной отправки", null=True, blank=True, unique=True)
+
     source_page = models.URLField(blank=True, verbose_name=_("Страница отправки"))
     utm_source = models.CharField(max_length=200, blank=True, verbose_name="UTM Source")
     utm_medium = models.CharField(max_length=200, blank=True, verbose_name="UTM Medium")

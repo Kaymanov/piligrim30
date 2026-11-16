@@ -2,6 +2,13 @@
 .gitignore
 .dockerignore
 .env
+**/.env
+**/.env.*
+**/.venv
+backend/media
+**/*.sqlite3
+**/*.sqlite3-*
+**/*.dump
 .venv
 venv
 env

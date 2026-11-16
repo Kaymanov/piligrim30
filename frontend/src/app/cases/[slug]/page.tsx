@@ -1,123 +1,24 @@
-import { notFound } from "next/navigation";
-import { buildMetadata } from "@/lib/seo";
-import { CaseSchema, Breadcrumbs } from "@/components/seo/JsonLd";
-import type { Metadata } from "next";
-import { Container } from "@/components/ui/Container";
-import { LeadForm } from "@/components/forms/LeadForm";
-import { getCaseBySlugSSR } from "@/lib/server-api";
-import { sanitizeHtml } from "@/lib/sanitize";
-
-export const revalidate = 60;
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const item = await getCaseBySlugSSR(slug);
-  if (!item) notFound();
-  return buildMetadata(`/cases/${slug}`, { title: item.title, description: "" }, item);
+import Image from 'next/image';
+import { notFound } from 'next/navigation';
+import { buildMetadata } from '@/lib/seo';
+import { CaseSchema, Breadcrumbs } from '@/components/seo/JsonLd';
+import type { Metadata } from 'next';
+import { LeadForm } from '@/components/forms/LeadForm';
+import { getCaseBySlugSSR } from '@/lib/server-api';
+import { sanitizeHtml } from '@/lib/sanitize';
+import { mediaUrl } from '@/lib/api';
+import { LegalIcon } from '@/components/ui/LegalIcon';
+export const revalidate=60;
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const item=await getCaseBySlugSSR(slug);if(!item)notFound();return buildMetadata(`/cases/${slug}`,{title:item.title,description:''},item);}
+export default async function CaseDetailPage({params}:{params:Promise<{slug:string}>}) {
+  const {slug}=await params,item=await getCaseBySlugSSR(slug);if(!item)notFound();
+  return <article className="p-section p-detail"><div className="p-container p-detail-width"><CaseSchema item={item}/><Breadcrumbs section="Кейсы" href="/cases" title={item.title} path={`/cases/${item.slug}`}/>
+    <header className="p-detail-header"><p className="p-section-eyebrow">Практика кабинета</p><h1>{item.title}</h1></header>
+    {item.cover_image&&<figure className="p-detail-cover p-detail-case-cover"><Image src={mediaUrl(item.cover_image)!} alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority/></figure>}
+    <dl className="p-detail-metrics"><div><dt><LegalIcon name="coins" size={21}/>Сумма долга</dt><dd>{item.debt_amount||'—'}</dd></div><div><dt><LegalIcon name="clock" size={21}/>Срок процедуры</dt><dd>{item.case_duration||'—'}</dd></div></dl>
+    <div className="p-case-narrative">{item.client_problem&&<Section title="Ситуация клиента" html={item.client_problem}/>} {item.what_was_done&&<Section title="Что было сделано" html={item.what_was_done}/>} {item.result&&<Section title="Результат" html={item.result}/>} {item.lawyer_comment&&<section className="p-detail-comment"><h2>Комментарий юриста</h2><div className="p-reading-content" dangerouslySetInnerHTML={{__html:sanitizeHtml(item.lawyer_comment)}}/></section>}</div>
+    {item.disclaimer&&<p className="p-detail-disclaimer">{item.disclaimer}</p>}
+    <section className="p-detail-cta"><h2>Обсудим вашу ситуацию</h2><p>Оставьте заявку — юрист уточнит обстоятельства и возможные действия.</p><LeadForm/></section>
+  </div></article>;
 }
-
-export default async function CaseDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const item = await getCaseBySlugSSR(slug);
-
-  if (!item) notFound();
-
-  return (
-    <article className="py-12 md:py-16">
-      <Container>
-        <CaseSchema item={item} />
-        <Breadcrumbs section="Кейсы" href="/cases" title={item.title} path={`/cases/${item.slug}`} />
-        <div className="mx-auto max-w-3xl">
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-            {item.title}
-          </h1>
-
-          {/* Stats */}
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-5 text-center dark:from-slate-800 dark:to-slate-800">
-              <p className="text-xs font-medium uppercase tracking-wider text-blue-400 dark:text-slate-400">
-                Сумма долга
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-blue-900 dark:text-white">
-                {item.debt_amount}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-sky-50 p-5 text-center dark:from-slate-800 dark:to-slate-800">
-              <p className="text-xs font-medium uppercase tracking-wider text-blue-400 dark:text-slate-400">
-                Срок процедуры
-              </p>
-              <p className="mt-1 text-2xl font-extrabold text-blue-900 dark:text-white">
-                {item.case_duration}
-              </p>
-            </div>
-          </div>
-
-          {/* Sections */}
-          <div className="mt-8 space-y-8">
-            {item.client_problem && (
-              <Section title="Ситуация клиента" html={item.client_problem} />
-            )}
-            {item.what_was_done && (
-              <Section title="Что было сделано" html={item.what_was_done} />
-            )}
-            {item.result && <Section title="Результат" html={item.result} />}
-            {item.lawyer_comment && (
-              <div className="rounded-2xl bg-slate-50 p-5 dark:bg-slate-800">
-                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                  Комментарий юриста
-                </p>
-                <div
-                  className="prose prose-slate mt-2 max-w-none italic dark:prose-invert"
-                  dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(item.lawyer_comment),
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {item.disclaimer && (
-            <p className="mt-8 text-xs text-slate-400 dark:text-slate-500">
-              {item.disclaimer}
-            </p>
-          )}
-
-          {/* CTA */}
-          <div className="mt-12 rounded-2xl bg-slate-50 p-6 dark:bg-slate-800">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              Похожая ситуация?
-            </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Запишитесь на бесплатную консультацию
-            </p>
-            <div className="mt-4">
-              <LeadForm />
-            </div>
-          </div>
-        </div>
-      </Container>
-    </article>
-  );
-}
-
-function Section({ title, html }: { title: string; html: string }) {
-  return (
-    <div>
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-        {title}
-      </h2>
-      <div
-        className="prose prose-slate mt-2 max-w-none dark:prose-invert"
-        dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
-      />
-    </div>
-  );
-}
+function Section({title,html}:{title:string;html:string}){return <section><h2>{title}</h2><div className="p-reading-content" dangerouslySetInnerHTML={{__html:sanitizeHtml(html)}}/></section>;}

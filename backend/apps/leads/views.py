@@ -39,27 +39,36 @@ class LeadViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             )
             send_lead_notification(lead)
 
-    @action(detail=False, methods=['post'], url_path='quiz')
-    def quiz_lead(self, request):
-        """Создание заявки из квиза."""
+    def create(self, request, *args, **kwargs):
+        return self.submit(request, None)
+
+    def submit(self, request, lead_type):
+        from uuid import UUID
+        from .services import normalize_phone
+        if not isinstance(request.data, dict):
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError('Ожидается объект данных формы.')
         data = request.data.copy()
-        data['lead_type'] = Lead.LeadType.QUIZ
+        data['lead_type'] = lead_type or Lead.LeadType.DEFAULT
+        try:
+            request_id = UUID(str(data.get('request_id', '')))
+        except ValueError:
+            request_id = None
+        existing = Lead.objects.filter(request_id=request_id).first() if request_id else None
+        if existing and normalize_phone(existing.phone) == normalize_phone(str(data.get('phone', ''))):
+            return Response({'id': existing.pk, 'accepted': True}, status=201)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        return Response({'id': serializer.instance.pk, 'accepted': True}, status=201)
+
+    @action(detail=False, methods=['post'], url_path='quiz')
+    def quiz_lead(self, request):
+        return self.submit(request, Lead.LeadType.QUIZ)
 
     @action(detail=False, methods=['post'], url_path='callback')
     def callback_lead(self, request):
-        """Создание заявки на обратный звонок."""
-        data = request.data.copy()
-        data['lead_type'] = Lead.LeadType.CALLBACK
-        serializer = self.get_serializer(data=data)
-        serializer.is_valid(raise_exception=True)
-        self.perform_create(serializer)
-        headers = self.get_success_headers(serializer.data)
-        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        return self.submit(request, Lead.LeadType.CALLBACK)
 
 
 @api_view(['GET'])

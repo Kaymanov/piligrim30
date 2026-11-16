@@ -1,6 +1,6 @@
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
-import { ServicePage } from "@/components/templates/ServicePage";
+import { ServicePage } from "@/components/templates/ManagedServicePage";
 
 export const generateMetadata = staticMetadata("/kollektory", {
   title: "Защита от коллекторов в Астрахани — прекратим звонки",
@@ -13,6 +13,7 @@ export default function KollektoryPage() {
     <>
     <StaticSchema path="/kollektory" />
     <ServicePage
+      slug="kollektory"
       title="Защита от коллекторов"
       h1="Защита от коллекторов в Астрахани"
       description="Остановим незаконные звонки, угрозы и давление коллекторов. Защищаем ваши права по Федеральному закону №230-ФЗ. Первая консультация — бесплатно."

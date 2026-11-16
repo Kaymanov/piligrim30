@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'apps.seo.apps.SeoConfig',
     'apps.site_settings.apps.SiteSettingsConfig',
     'apps.chat.apps.ChatConfig',
+    'apps.homepage.apps.HomepageConfig',
 ]
 
 MIDDLEWARE = [

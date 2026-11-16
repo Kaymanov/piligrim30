@@ -38,7 +38,7 @@ class LeadSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
         fields = '__all__'
-        read_only_fields = ('ip_address', 'user_agent', 'status', 'created_at')
+        read_only_fields = ('ip_address', 'user_agent', 'status', 'created_at', 'quiz_result', 'lawyer_name')
 
     def validate_phone(self, value):
         if not value or not value.strip():
@@ -67,6 +67,30 @@ class LeadSerializer(serializers.ModelSerializer):
         return value.strip() if value else value
 
     def validate(self, attrs):
+        if attrs.get('contact_method') == 'max':
+            # MAX uses the submitted phone by default; legacy explicit contacts stay valid.
+            attrs['max_contact'] = attrs.get('max_contact', '').strip() or attrs['phone']
+        lawyer = attrs.get('preferred_lawyer')
+        if lawyer:
+            from apps.homepage.models import HomePage
+            page = HomePage.objects.first()
+            published = next((x for x in (page.published_payload.get('team', []) if page else []) if x['id'] == lawyer.pk), None)
+            if not published:
+                raise serializers.ValidationError({'preferred_lawyer': 'Выберите доступного специалиста.'})
+            attrs['lawyer_name'] = published['name']
+        if attrs.get('lead_type') == Lead.LeadType.QUIZ:
+            from apps.homepage.models import HomeRevision
+            from apps.homepage.quiz import evaluate
+            version = attrs.get('quiz_rules_version')
+            revision = HomeRevision.objects.filter(version=version).first() if version else None
+            if not revision:
+                raise serializers.ValidationError({'quiz_rules_version': 'Обновите результат квиза перед отправкой.'})
+            result = evaluate(attrs.get('quiz_answers'), revision.payload)
+            attrs['quiz_result'] = result
+            summary = '\n'.join(f"{item['question']}: {item['answer']}" for item in result['summary'])
+            attrs['message'] = '\n\n'.join(filter(None, [attrs.get('message', ''),
+                f"Ответы квиза (версия {version}):\n{summary}\nПредварительный результат: {result['title']}"]))
+            attrs['debt_amount'] = next(x['answer'] for x in result['summary'] if x['key'] == 'debt_amount')
         ts = attrs.pop('_ts', None)
         hid = attrs.pop('_hid', '')
         website = attrs.pop('website', '')

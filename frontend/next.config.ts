@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Local SSR media and 127.0.0.1 preview; production remains behind nginx.
+  async rewrites() {
+    if (process.env.PILIGRIM_LOCAL_PREVIEW !== '1') return [];
+    return [
+      { source: '/api/:path*', destination: 'http://127.0.0.1:8001/api/:path*' },
+      { source: '/media/:path*', destination: 'http://127.0.0.1:8001/media/:path*' },
+    ];
+  },
   output: "standalone",
   // Resolve metadata before sending HTML, including noindex and notFound().
   htmlLimitedBots: /.*/,

@@ -1,4 +1,5 @@
 """Public routes with editable SEO. Keep in sync with Next.js app routes."""
+import re
 
 STATIC_ROUTES = {
     '/': 'Главная',
@@ -21,3 +22,18 @@ SERVICE_ROUTES = {
     '/bankrotstvo-pod-klyuch',
     '/kollektory', '/services',
 }
+
+# Legacy URLs remain valid redirects; the corresponding sections live on home.
+ANCHOR_ROUTES = {'/reviews', '/faq', '/contacts'}
+
+# These roots belong to infrastructure, not to the single-slug CMS renderer.
+RESERVED_SLUGS = {'api', 'admin', 'ckeditor5', 'static', 'media', 'images',
+                  'preview', '_next', 'icon', 'apple-icon', 'opengraph-image', 'twitter-image',
+                  'favicon.ico', 'robots.txt', 'sitemap.xml', 'indexnow-key.txt'}
+
+
+def dynamic_path(slug):
+    if (not re.fullmatch(r'[a-zA-Z0-9_-]+', slug) or slug in RESERVED_SLUGS
+            or '/' + slug in STATIC_ROUTES):
+        return None
+    return '/' + slug

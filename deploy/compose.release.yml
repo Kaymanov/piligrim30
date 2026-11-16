@@ -1,0 +1,9 @@
+# Overlay only application images. Always combine with the LIVE compose file,
+# --project-directory /opt/piligrim30 and -p piligrim30 to retain the database volume.
+services:
+  backend:
+    image: piligrim30-backend:${PILIGRIM_RELEASE_TAG:?Set the reviewed release tag}
+  celery_worker:
+    image: piligrim30-backend:${PILIGRIM_RELEASE_TAG:?Set the reviewed release tag}
+  frontend:
+    image: piligrim30-frontend:${PILIGRIM_RELEASE_TAG:?Set the reviewed release tag}

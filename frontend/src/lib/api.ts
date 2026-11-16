@@ -46,7 +46,7 @@ export function mediaUrl(path: string | null | undefined): string | null {
 
   const normalized = path.startsWith("/") ? path : `/${path}`;
 
-  if (MEDIA_BASE) {
+  if (MEDIA_BASE && (normalized.startsWith('/media/') || normalized.startsWith('/static/'))) {
     // Local dev: http://localhost:8001/media/...
     return `${MEDIA_BASE}${normalized}`;
   }
@@ -65,13 +65,20 @@ export interface SiteSettings {
   address: string;
   working_hours: string;
   company_details: string;
+  subtitle: string;
+  logo: string | null;
+  max_url: string;
+  map_constructor_id: string;
+  route_url: string;
+  yandex_reviews_url: string;
+  twogis_reviews_url: string;
   telegram: string;
   whatsapp: string;
   yandex_metrika_id: string;
   google_analytics_id: string;
 }
 
-export interface Service {
+export interface Service extends SEOFields {
   id: number;
   title: string;
   slug: string;
@@ -153,7 +160,7 @@ export interface FAQ {
   sort_order: number;
 }
 
-export interface Page {
+export interface Page extends SEOFields {
   id: number;
   title: string;
   slug: string;
@@ -169,10 +176,18 @@ export interface LeadData {
   email?: string;
   message?: string;
   debt_amount?: string;
+  contact_method?: 'phone' | 'max';
+  max_contact?: string;
+  preferred_lawyer?: number;
+  quiz_answers?: Record<string, string | string[]>;
+  quiz_rules_version?: number;
+  request_id?: string;
   source_page?: string;
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
   consent_accepted: boolean;
   website?: string; // honeypot
   _ts?: number; // timestamp trap
@@ -410,4 +425,9 @@ export async function streamChatMessage(
 export async function resetChat(): Promise<void> {
   if (!csrfToken) await getCSRFToken();
   await fetchAPI("/chat/reset/", { method: "POST", body: "{}" });
+}
+
+export async function getQuizResult(answers: Record<string, string | string[]>, previewToken?: string): Promise<import('./homepage').QuizResult> {
+  if (!csrfToken) await getCSRFToken();
+  return fetchAPI(`/homepage/quiz-result/${previewToken ? `?token=${encodeURIComponent(previewToken)}` : ''}`, { method: 'POST', body: JSON.stringify({ answers }) });
 }

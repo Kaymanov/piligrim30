@@ -62,3 +62,11 @@ backend/db.sqlite3
 .planning/
 DESIGN_SPEC.md
 UPDATE_SPEC.md
+
+# Local release artifacts and database backups
+/release-artifacts/
+*.dump
+*.sqlite3
+*.sqlite3-*
+.env.*
+!.env.example

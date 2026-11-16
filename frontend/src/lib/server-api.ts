@@ -10,7 +10,7 @@
  * hook then falls back to its own data.
  */
 
-import type { BlogPost, Case, Review, FAQ } from "@/lib/api";
+import type { BlogPost, Case, Review, FAQ, Page, Service } from "@/lib/api";
 
 const INTERNAL_API_BASE =
   process.env.INTERNAL_API_URL || "http://backend:8000/api/v1";
@@ -64,4 +64,12 @@ export function getBlogPostBySlugSSR(slug: string): Promise<BlogPost | null> {
 
 export function getCaseBySlugSSR(slug: string): Promise<Case | null> {
   return serverFetch<Case | null>(`/cases/${encodeURIComponent(slug)}/`, null, true);
+}
+
+export function getServicePageSSR(slug: string): Promise<Service | null> {
+  return serverFetch<Service | null>(`/services/${encodeURIComponent(slug)}/`, null, true);
+}
+
+export function getManagedPageSSR(slug: string): Promise<Page | null> {
+  return serverFetch<Page | null>(`/pages/${encodeURIComponent(slug)}/`, null, true);
 }

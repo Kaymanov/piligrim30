@@ -2,8 +2,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from .models import SEOConfiguration
-from .routes import STATIC_ROUTES
-from .services import static_page_seo, sitemap_entries
+from .services import static_page_seo, sitemap_entries, public_page_exists
 
 
 @api_view(['GET'])
@@ -22,7 +21,7 @@ def configuration(request):
 @permission_classes([AllowAny])
 def page(request):
     path = request.query_params.get('path', '/')
-    if path not in STATIC_ROUTES:
+    if not public_page_exists(path):
         return Response({'detail': 'Unknown page'}, status=404)
     return Response(static_page_seo(path))
 

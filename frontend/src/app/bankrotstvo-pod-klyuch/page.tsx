@@ -1,6 +1,6 @@
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
-import { ServicePage } from "@/components/templates/ServicePage";
+import { ServicePage } from "@/components/templates/ManagedServicePage";
 
 export const generateMetadata = staticMetadata("/bankrotstvo-pod-klyuch", {
   title: "Банкротство под ключ в Астрахани",
@@ -13,13 +13,17 @@ export default function BankrotstvoPodKlyuchPage() {
     <>
     <StaticSchema path="/bankrotstvo-pod-klyuch" />
     <ServicePage
+      slug="bankrotstvo-pod-klyuch"
       title="Банкротство под ключ"
       h1="Банкротство под ключ в Астрахани"
-      description="Передайте все заботы юристам. Мы возьмём на себя весь процесс — от сбора документов до получения решения суда. Вам останется только подписать договор."
+      description="Поможем собрать документы, подготовить заявление и пройти процедуру с юридическим сопровождением. Объём работы и ваше участие обсудим после изучения ситуации."
+      bankruptcy
+      heroImage="/images/bankruptcy-consultation.webp"
+      supportImage="/images/bankruptcy-property.webp"
       whenNeeded={[
         "Нет времени разбираться в процедуре",
         "Хотите минимум участия в процессе",
-        "Нужен гарантированный результат",
+        "Нужно заранее оценить обстоятельства и риски",
         "Сложная ситуация с несколькими кредиторами",
       ]}
       steps={[

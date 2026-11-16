@@ -1,3 +1,4 @@
+import { ManagedDocument } from '@/components/templates/ManagedDocument';
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
 import { Container } from "@/components/ui/Container";
@@ -10,6 +11,7 @@ export default function PersonalDataConsentPage() {
   return (
     <>
     <StaticSchema path="/personal-data-consent" />
+    <ManagedDocument slug="personal-data-consent">
     <section className="py-12 md:py-16">
       <Container>
         <div className="prose prose-slate mx-auto max-w-3xl dark:prose-invert">
@@ -56,6 +58,7 @@ export default function PersonalDataConsentPage() {
         </div>
       </Container>
     </section>
+    </ManagedDocument>
     </>
   );
 }

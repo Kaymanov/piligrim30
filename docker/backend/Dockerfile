@@ -19,6 +19,7 @@ RUN uv sync --frozen
 
 COPY backend /app/backend
 COPY docker /app/docker
+COPY deploy/data-fingerprint.py /app/deploy/data-fingerprint.py
 
 # Make entrypoint executable
 RUN chmod +x /app/docker/backend/entrypoint.sh

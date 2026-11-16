@@ -14,6 +14,13 @@ class SEOIntegrationTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    def test_homepage_sections_replace_legacy_sitemap_pages(self):
+        SEOPage.objects.create(path='/reviews', seo_title='Сохранённые настройки отзывов')
+        paths = {item['path'] for item in self.client.get('/api/v1/seo/sitemap/').json()}
+        self.assertTrue({'/', '/blog', '/cases', '/bankrotstvo-fizicheskih-lic'}.issubset(paths))
+        self.assertFalse({'/reviews', '/faq', '/contacts'} & paths)
+        self.assertTrue(SEOPage.objects.filter(path='/reviews').exists())
+
     def test_admin_edit_reaches_api_and_removes_page_from_sitemap(self):
         user = get_user_model().objects.create_superuser('editor', 'editor@example.test', 'test-only')
         self.client.force_login(user)
