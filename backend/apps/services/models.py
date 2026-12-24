@@ -20,6 +20,8 @@ class Service(SEOMixin, TimestampMixin, PublishableMixin):
     related_articles = models.ManyToManyField('blog.BlogPost', blank=True, related_name='services', verbose_name=_("Связанные статьи"))
     
     is_featured = models.BooleanField(default=False, verbose_name=_("Рекомендуемая услуга"))
+    keep_catalog = models.BooleanField("Показывать карточки и перечень услуг", default=False, db_default=False,
+        help_text="Основной текст будет показан под карточками и перечнем услуг.")
 
     class Meta:
         verbose_name = _("Услуга")
@@ -37,3 +39,22 @@ class Service(SEOMixin, TimestampMixin, PublishableMixin):
         if hasattr(self, 'og_image') and self.og_image:
             self.og_image = optimize_image_to_webp(self.og_image)
         super().save(*args, **kwargs)
+
+
+class CatalogItem(models.Model):
+    service = models.ForeignKey(Service, related_name='catalog_items', on_delete=models.CASCADE)
+    kind = models.CharField('Тип', max_length=12, choices=[
+        ('card', 'Карточка'), ('line', 'Пункт перечня'), ('note', 'Примечание')])
+    sort_order = models.PositiveIntegerField('Порядок', default=0)
+    title = models.CharField('Заголовок или пункт перечня', max_length=300)
+    description = models.TextField('Описание', blank=True)
+    image = models.ImageField('Новое изображение', upload_to='services/cards/', blank=True)
+    default_image = models.CharField(max_length=100, blank=True, editable=False)
+
+    class Meta:
+        ordering = ('sort_order', 'pk')
+        verbose_name = 'Элемент каталога'
+        verbose_name_plural = 'Карточки, перечень услуг и примечания'
+
+    def __str__(self):
+        return self.title

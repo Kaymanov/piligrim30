@@ -54,7 +54,8 @@ class ImageFields(models.Model):
 
 
 class HomeSection(ImageFields):
-    KINDS = [('hero', 'Первый экран'), ('problems', 'Когда обратиться'), ('team', 'Юристы'),
+    KINDS = [('hero', 'Первый экран'), ('mortgage', 'Банкротство с ипотекой'),
+             ('problems', 'Когда обратиться'), ('team', 'Юристы'),
              ('debts', 'Виды долгов'), ('cases', 'Кейсы'), ('timeline', 'Этапы работы'),
              ('quiz', 'Квиз'), ('ai', 'ИИ-помощник'), ('reviews', 'Отзывы'),
              ('faq', 'Частые вопросы'), ('posts', 'Полезные материалы'), ('contacts', 'Контакты')]

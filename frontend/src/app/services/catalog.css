@@ -1,0 +1,66 @@
+.bankruptcy-service.services-page {
+.intro{display:grid;grid-template-columns:1fr 365px;align-items:center;gap:6%;padding:6px 0 10px}
+.intro h1{margin-top:0}
+.price{background:var(--paper);border:1px solid var(--line);padding:24px 28px;border-radius:22px;color:var(--muted);font-size:15px}
+.price strong{display:block;color:var(--ink);font-size:32px;letter-spacing:-1px;margin:2px 0 14px}
+.price .btn{width:100%}
+.intro .desc{max-width:620px}
+.catalog{padding:42px 0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{cursor:pointer;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:19px;color:inherit;background:var(--paper);font:inherit;text-align:left;padding:0;transition:.2s}
+.card:hover,.card:focus-visible{border-color:#819ad0;box-shadow:0 6px 16px #16346711}
+.card img{width:100%;height:auto;aspect-ratio:1.75;object-fit:cover}
+.card b{font-size:19px;line-height:1.22;letter-spacing:-.4px;margin:18px 18px 8px}
+.card span{font-size:15px;color:var(--muted);margin:0 18px 18px;line-height:1.45}
+.card em{margin:auto 18px 16px;font-style:normal;font-weight:600;font-size:14px;color:var(--navy)}
+.card em:after{content:" →";margin-left:4px}
+.work{background:var(--tint);padding:40px 0}
+.work ul{margin:0;gap:0 36px}
+.work li{border-radius:0;border-bottom:1px solid var(--line);padding:16px 0;align-items:baseline}
+.work li:before{mask:none;background:none;width:auto;height:auto;content:'✓';color:var(--navy);font-weight:700}
+.cta{margin-top:36px}
+.crumb{flex-wrap:wrap}
+
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}
+.intro{grid-template-columns:1fr 300px;gap:4%}
+.price{padding:20px}
+.price .btn{padding-inline:8px}
+.intro h1{font-size:36px}
+.intro .desc{font-size:17px}
+}
+
+@media(max-width:740px){.intro{display:block}
+.price{margin-top:18px}
+.intro h1{font-size:31px}
+.intro .desc{font-size:16px}
+.price strong{font-size:27px}
+.catalog{padding:26px 0}
+.work{padding:26px 0}
+.cta{margin-top:24px}
+.card b{margin:14px 14px 8px}
+.card span,.card em{margin-inline:14px}
+}
+
+@media(max-width:580px){.cards{grid-template-columns:1fr;gap:14px}
+.card{display:grid;grid-template-columns:34% 1fr}
+.card img{grid-row:1/4;align-self:center;aspect-ratio:1;height:auto;border-radius:12px;width:calc(100% - 10px);margin-left:10px}
+.card span{margin-bottom:10px;font-size:14px}
+.card b{font-size:17px}
+.card em{margin-bottom:13px}
+.work ul{grid-template-columns:1fr}
+.price{padding:16px}
+}
+
+@media(max-width:365px){.card{grid-template-columns:32% 1fr}
+.card img{margin-left:7px;width:calc(100% - 7px)}
+}
+
+  .card:focus-visible { outline: 2px solid var(--navy); }
+  .work li { border-top: 0; }
+  .work ul { list-style: none; }
+  .price .btn { margin-top: 14px; }
+  .price p + p { margin-top: 8px; }
+  .catalog-dialog strong { display: block; margin: 18px 0; }
+  .catalog-dialog .btn { width: 100%; }
+  .cta a.btn { display: flex; }
+}

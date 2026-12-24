@@ -1,0 +1,34 @@
+.bankruptcy-service.collectors {
+  .hero figure img { object-position: 49% 50%; }
+  summary::after { margin-left: auto; }
+  h3 { font-weight: 650; font-size: 20px; margin: 24px 0 12px; }
+  li::before { display: none; }
+  li { background: var(--well); display: block; }
+  #limits ul { grid-template-columns: repeat(3, 1fr); margin: 0 0 16px; }
+  #limits li { text-align: center; padding: 12px 4px 16px; }
+  #limits li strong { display: block; color: var(--navy); font-size: 34px; }
+  #limits h3 ~ p:has(strong) {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    font-size: 16px;
+  }
+  #limits h3 + p { border-top: 1px solid var(--line); }
+  #limits strong { color: var(--navy); white-space: nowrap; }
+  #limits p:last-child { border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+  #limits a { color: var(--navy); text-decoration: underline; }
+  #when li { padding: 22px; }
+  #when strong { display: block; color: var(--navy); font-size: 17px; margin-bottom: 8px; }
+  #when ul + p { margin-top: 16px; }
+  @media (max-width: 740px) {
+    #when ul { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    #limits ul { font-size: 13px; gap: 6px; }
+    #limits h3 ~ p:has(strong) { flex-direction: column; gap: 3px; }
+  }
+  @media (max-width: 365px) {
+    #limits ul { font-size: 11px; }
+  }
+}

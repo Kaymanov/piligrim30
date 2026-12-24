@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/Container";
 
 export const generateMetadata = staticMetadata("/personal-data-consent", {
   title: "Согласие на обработку персональных данных",
+  description: "Согласие на обработку персональных данных при обращении в «Правовой Пилигрим». Перечень данных, цели обработки, срок действия согласия и порядок его отзыва.",
 });
 
 export default function PersonalDataConsentPage() {

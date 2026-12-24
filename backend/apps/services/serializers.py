@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Service
+from .models import CatalogItem, Service
 
 class ServiceListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for list views — excludes heavy `content`."""
@@ -11,7 +11,15 @@ class ServiceListSerializer(serializers.ModelSerializer):
             'seo_title', 'seo_description',
         ]
 
+class CatalogItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CatalogItem
+        fields = ('id', 'kind', 'title', 'description', 'image', 'default_image')
+
+
 class ServiceSerializer(serializers.ModelSerializer):
+    catalog_items = CatalogItemSerializer(many=True, read_only=True)
+
     class Meta:
         model = Service
         fields = '__all__'

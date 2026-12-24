@@ -17,7 +17,7 @@ export function useContacts() {
   const s = data?.settings;
   const phone = s?.phone || '+7 (996) 505-70-50';
   return { ...s, phone, tel: `tel:${phone.replace(/[^+\d]/g, '')}`,
-    site_name: s?.site_name || 'Правовой Пилигрим', subtitle: s?.subtitle || 'юридический кабинет · Астрахань',
+    site_name: s?.site_name || 'Правовой Пилигрим', subtitle: s?.subtitle || 'Работаем по всей России',
     email: s?.email || 'bfl-30rus@yandex.ru', address: s?.address || 'Астрахань, ул. Савушкина, 43, офис 103, 1 этаж',
     max_url: s?.max_url?.startsWith('https://') ? s.max_url : '',
   };

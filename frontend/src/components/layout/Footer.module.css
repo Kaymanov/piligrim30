@@ -1,0 +1,78 @@
+.footer { background:#152e58; color:white; font-size:15px; line-height:1.45; }
+.wrap { max-width:1370px; margin:auto; padding:36px 5%; }
+.footer :is(p,h2,ul) { margin:0; padding:0; list-style:none; color:inherit; }
+.footer a { color:inherit; text-decoration:none; }
+.footer a:hover { text-decoration:underline; }
+.head,.brand,.bottom { display:flex; align-items:center; gap:16px; }
+.head { padding-bottom:26px; border-bottom:1px solid #ffffff35; }
+.brand { gap:12px; margin-right:auto; }
+.brand img { height:60px; width:auto; }
+.brand strong { font-size:21px; letter-spacing:-.03em; }
+.brand small { display:block; font-size:14px; color:#cad7ec; }
+.phone { font-weight:650; font-size:23px; letter-spacing:-.03em; white-space:nowrap; }
+.footer .max { text-align:center; font-weight:600; border-radius:11px; padding:13px 18px; background:white; color:#243f8f; }
+.top { border:1px solid #ffffff60; border-radius:11px; width:48px; height:48px; display:grid; place-items:center; font-size:23px; }
+.links { display:grid; grid-template-columns:1.25fr 1fr .8fr 1fr; gap:4%; padding:28px 0; }
+.group li,.about { color:#d4def0; font-size:14px; line-height:1.5; }
+.group li { margin-top:9px; }
+.group h2,.group button { font-size:16px; font-weight:600; }
+.group button { display:none; }
+.about a { display:block; color:white; margin-top:14px; font-weight:550; }
+.bottom { border-top:1px solid #ffffff35; padding-top:20px; align-items:flex-start; justify-content:space-between; color:#c5d3ea; font-size:12px; line-height:1.65; }
+.bottom p { white-space:pre-line; }
+.bottom p:last-child { text-align:right; max-width:215px; }
+@media(max-width:1050px) {
+  .wrap { padding:26px 4%; }
+  .links { grid-template-columns:1.1fr .85fr 1.1fr; gap:22px; }
+  .about { grid-column:1/-1; display:flex; align-items:center; gap:24px; }
+  .about a { margin:0; white-space:nowrap; }
+  .phone { font-size:18px; }
+  .brand strong { font-size:17px; }
+  .brand small { font-size:12px; }
+  .brand img { height:46px; }
+  .top { width:42px; height:42px; }
+  .head { gap:12px; }
+  .footer .max { padding:11px 12px; font-size:14px; }
+}
+@media(max-width:750px) {
+  .wrap { padding:20px 4%; }
+  .head { display:grid; grid-template-columns:1fr auto; gap:18px 8px; padding:4px 0 22px; }
+  .brand { grid-area:1/1; gap:8px; }
+  .brand strong { font-size:18px; }
+  .top { grid-area:1/2; justify-self:end; width:36px; height:36px; }
+  .footer .max { padding:11px 10px; font-size:13px; }
+  .phone { font-size:17px; }
+  .links { display:block; padding:18px 0 0; }
+  .about { display:block; padding-bottom:18px; }
+  .about a { margin-top:10px; }
+  .group { border-top:1px solid #ffffff35; }
+  .group h2 { display:none; }
+  .group button { padding:15px 0; cursor:pointer; display:flex; width:100%; justify-content:space-between; background:none; border:none; color:white; }
+  .group li { margin:0 0 14px; }
+  .bottom { display:block; padding-top:15px; }
+  .bottom p:last-child { text-align:left; margin-top:12px; max-width:none; }
+}
+@media(max-width:365px) {
+  .brand strong { font-size:16px; }
+  .brand small { font-size:10px; }
+  .brand img { height:36px; }
+  .phone { font-size:15px; }
+  .footer .max { font-size:12px; padding:10px 6px; }
+}
+@media(max-width:750px) {
+  .group button { align-items:center; }
+  .group button span { position:relative; flex:none; width:18px; height:18px; }
+  .group button span::before, .group button span::after {
+    content:''; position:absolute; top:8px; left:1px; width:16px; height:2px; background:currentColor; border-radius:2px;
+  }
+  .group button span::after { transform:rotate(90deg); }
+  .group button[aria-expanded=true] span::after { transform:rotate(0); opacity:0; }
+  .panel { display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; }
+  .panel ul { overflow:hidden; min-height:0; }
+  .group button[aria-expanded=true] + .panel { grid-template-rows:1fr; opacity:1; visibility:visible; }
+}
+@media(max-width:750px) and (prefers-reduced-motion:no-preference) {
+  .panel { transition:grid-template-rows .34s cubic-bezier(.4,0,.2,1), opacity .28s, visibility 0s .34s; }
+  .group button[aria-expanded=true] + .panel { transition-delay:0s; }
+  .group button span::after { transition:transform .32s ease, opacity .32s; }
+}

@@ -1,0 +1,23 @@
+{% extends "admin/change_form.html" %}
+
+{% block after_field_sets %}
+  {{ block.super }}
+  {% if has_change_permission or add %}
+    <p>«Сохранить» оставляет изменения в черновике.
+      {% if can_publish_card %}
+        «Сохранить и опубликовать карточку» обновляет на сайте только этого юриста.
+      {% else %}
+        Для публикации обратитесь к сотруднику с правом публикации главной.
+      {% endif %}
+    </p>
+  {% endif %}
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  {% if can_publish_card %}
+    <div class="submit-row">
+      <input type="submit" name="_publish_card" value="Сохранить и опубликовать карточку">
+    </div>
+  {% endif %}
+{% endblock %}

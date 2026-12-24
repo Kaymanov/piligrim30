@@ -14,7 +14,7 @@ import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 export const dynamic = 'force-dynamic';
 export const viewport: Viewport = { themeColor: '#ffffff' };
-const golos = localFont({ src: './fonts/GolosText-Variable.ttf', variable: '--font-golos', display: 'swap', weight: '400 900' });
+const golos = localFont({ src: './fonts/GolosText-Variable.woff2', variable: '--font-golos', display: 'swap', weight: '400 900' });
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getSEOConfiguration();
   return { metadataBase: new URL(PRODUCTION_ORIGIN), title: config.site_name, description: config.default_description,
@@ -24,5 +24,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const data = await getHomepageSSR();
   const counters = analyticsIDs(data?.settings || {});
-  return <html lang="ru" className={`${golos.variable} antialiased`} suppressHydrationWarning><head><Script id="piligrim-theme-init" strategy="beforeInteractive">{THEME_INIT_SCRIPT}</Script></head><body><ThemeProvider><HomepageProvider data={data}><SiteShell>{children}</SiteShell><OrganizationSchema />{productionIndexingAllowed() && (counters.yandex || counters.google) && <Analytics {...counters} />}</HomepageProvider></ThemeProvider></body></html>;
+  return <html lang="ru" data-scroll-behavior="smooth" className={`${golos.variable} antialiased`} suppressHydrationWarning><head><Script id="piligrim-theme-init" strategy="beforeInteractive">{THEME_INIT_SCRIPT}</Script></head><body><ThemeProvider><HomepageProvider data={data}><SiteShell>{children}</SiteShell><OrganizationSchema />{productionIndexingAllowed() && (counters.yandex || counters.google) && <Analytics {...counters} />}</HomepageProvider></ThemeProvider></body></html>;
 }

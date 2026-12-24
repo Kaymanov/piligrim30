@@ -1,0 +1,46 @@
+.section { background:var(--tint); color:var(--ink); }
+.wrap { max-width:1360px; margin:auto; padding:38px 5%; }
+.grid { display:grid; grid-template-columns:37% minmax(0,1fr); gap:24px; font-size:15px; line-height:1.4; }
+.grid aside, .panel { border-radius:24px; background:var(--paper); min-width:0; }
+.grid aside { grid-area:1/1; background:#152e58; color:white; display:flex; flex-direction:column; overflow:hidden; }
+.photo { position:relative; flex:1; min-height:230px; }
+.photo img { object-fit:cover; }
+.grid address { font-style:normal; padding:28px; display:grid; gap:18px; margin:auto 0; overflow-wrap:anywhere; }
+.grid address > * { display:flex; align-items:center; gap:12px; color:inherit; white-space:pre-line; }
+.grid address a:first-child { font-size:24px; font-weight:650; }
+.grid address a:hover { text-decoration:underline; }
+.grid address :global(.legal-icon) { flex-shrink:0; background-color:currentColor; }
+.panel { padding:32px; }
+.panel h2 { font-size:clamp(28px,2.55vw,36px); font-weight:700; line-height:1.13; letter-spacing:-.04em; margin:0 0 10px; }
+.panel > p { margin:0; color:var(--muted); }
+.panel form { gap:17px; margin-top:24px; }
+.panel :global(.p-form-row), .panel :global(.p-channel-options) { gap:14px; }
+.panel form input:is([name=name],[name=phone]), .panel form textarea { min-height:46px; border-radius:11px; font-size:15px; }
+.panel form textarea { height:80px; min-height:80px; }
+.panel form fieldset label:not(:global(.p-consent)) { display:flex; align-items:center; justify-content:center; gap:12px; margin:0; min-height:46px; border-radius:11px; color:var(--navy); }
+.panel :global(.p-consent) { padding:0; min-height:20px; font-size:14px; color:inherit; gap:9px; }
+.panel :global(.p-form-submit) { min-height:56px; font-size:16px; }
+.panel :global(.p-form-submit .legal-icon) { display:none; }
+.panel :global(.p-form-submit:not(:disabled))::after { content:'→'; }
+.panel form :global(.p-form-legal) { line-height:1.5; }
+@media (max-width:1050px) {
+  .wrap { padding:26px 3%; }
+  .grid { grid-template-columns:33% minmax(0,1fr); gap:16px; }
+  .panel { padding:23px; }
+  .grid address { padding:20px; font-size:14px; }
+  .grid address a:first-child { font-size:17px; }
+  .photo { flex:none; height:235px; min-height:0; }
+  .panel :global(.p-form-row) { gap:10px; }
+}
+@media (max-width:750px) {
+  .wrap { padding:16px 4%; }
+  .grid { display:flex; flex-direction:column; }
+  .panel { padding:20px 16px; }
+  .panel h2 { font-size:26px; }
+  .panel form { gap:14px; }
+  .panel :global(.p-form-row) { grid-template-columns:1fr; }
+  .panel :global(.p-consent) { font-size:13px; }
+  .panel form input:is([name=name],[name=phone]), .panel form textarea { font-size:16px; }
+  .photo { height:clamp(190px,45vw,320px); }
+  .grid address { gap:14px; }
+}

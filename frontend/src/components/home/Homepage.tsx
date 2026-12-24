@@ -1,20 +1,24 @@
 'use client';
+import { Coverage } from './Coverage';
+import { HomePosts } from './HomePosts';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useHomepage, useContacts, useCopy } from '@/components/providers/HomepageProvider';
 import { LegalIcon } from '@/components/ui/LegalIcon';
+import consultation from './Consultation.module.css';
 import { LeadForm } from '@/components/forms/LeadForm';
 import { LazyYandexMap } from '@/components/ui/LazyYandexMap';
+import { Timeline } from './Timeline';
 import { Action } from './Action';
 import { HomeQuiz } from './Quiz';
-import { CaseGrid, ReviewGrid, FaqList, PostGrid } from './Records';
+import { CaseGrid } from './Records';
 import { CaseMockGrid } from './CaseMockGrid';
 import { ReviewMockGrid } from './ReviewMockGrid';
-import { ReviewPlatforms } from './ReviewPlatforms';
-import { FaqMockList } from './FaqMockList';
+import { ReviewShowcase } from './ReviewShowcase';
+import { FaqSection } from './FaqSection';
 import { PostMockGrid } from './PostMockGrid';
-import { mediaUrl, type BlogPost, type Case, type FAQ, type Review } from '@/lib/api';
+import { mediaUrl, type Case, type Review } from '@/lib/api';
 import type { HomeSection, HomeItem } from '@/lib/homepage';
 import { openLeadModal } from '@/lib/modal-events';
 import { homepageLink } from '@/lib/navigation';
@@ -25,8 +29,8 @@ function ItemIcon({ item, well = true }: { item: HomeItem; well?: boolean }) {
 }
 function SectionHeading({ section }: { section: HomeSection }) {
   const t = useCopy();
-  const eyebrow = ['problems', 'team', 'cases', 'timeline', 'reviews', 'posts'].includes(section.kind) ? t(`${section.kind}.eyebrow`) : '';
-  return <header className={`p-section-heading${section.kind === 'team' ? ' p-team-heading' : ''}`}><div>{eyebrow && <p className="p-section-eyebrow">{eyebrow}</p>}<h2>{section.title}</h2>{section.subtitle && <p>{section.subtitle}</p>}{section.image && !['hero', 'contacts', 'faq', 'debts', 'ai'].includes(section.kind) && <Image src={mediaUrl(section.image)!} alt={section.image_alt} width={400} height={220} className="p-side-image" />}</div>{section.kind === 'team' ? <TeamContactActions section={section} /> : !['problems', 'timeline'].includes(section.kind) && !(section.kind === 'reviews' && section.cta.action === 'link' && homepageLink(section.cta.href) === '/#reviews') && <Action action={section.cta} secondary icon={section.kind === 'cases' ? 'folder-closed' : section.kind === 'reviews' ? 'messages-text' : section.kind === 'posts' ? 'memo-check-list-pen' : undefined} />}</header>;
+  const eyebrow = ['problems', 'team', 'cases', 'reviews', 'posts'].includes(section.kind) ? t(`${section.kind}.eyebrow`) : '';
+  return <header className={`p-section-heading${section.kind === 'team' ? ' p-team-heading' : ''}`}><div>{eyebrow && <p className="p-section-eyebrow">{eyebrow}</p>}<h2>{section.title}</h2>{section.kind !== 'team' && section.subtitle && <p>{section.subtitle}</p>}{section.image && !['hero', 'contacts', 'faq', 'debts', 'ai'].includes(section.kind) && <Image src={mediaUrl(section.image)!} alt={section.image_alt} width={400} height={220} className="p-side-image" />}</div>{!['problems', 'team'].includes(section.kind) && !(section.kind === 'reviews' && section.cta.action === 'link' && homepageLink(section.cta.href) === '/#reviews') && <Action action={section.cta} secondary icon={section.kind === 'cases' ? 'folder-closed' : section.kind === 'reviews' ? 'messages-text' : section.kind === 'posts' ? 'memo-check-list-pen' : undefined} />}</header>;
 }
 function TeamContactActions({ section }: { section: HomeSection }) {
   return <div className="p-actions p-team-contact-actions"><Action action={section.cta} secondary icon={section.cta.action === 'phone' ? 'phone' : undefined} /><Action action={section.secondary} icon={section.secondary.action === 'phone' ? 'phone' : undefined} /></div>;
@@ -34,9 +38,32 @@ function TeamContactActions({ section }: { section: HomeSection }) {
 function Hero({ s }: { s: HomeSection }) {
   const c = useContacts(); const t = useCopy();
   const personalNote = t('hero.personal_note');
+  const actions = useRef<HTMLDivElement>(null);
+  const [passedActions, setPassedActions] = useState(false);
+  useEffect(() => {
+    const buttons = actions.current;
+    if (!buttons) return;
+    const mobile = window.matchMedia('(max-width: 719px)');
+    const update = () => {
+      // The compact sticky header covers the top 68px of the viewport.
+      setPassedActions(mobile.matches && buttons.getBoundingClientRect().bottom <= 68);
+    };
+    const resize = new ResizeObserver(update);
+    resize.observe(buttons.parentElement ?? buttons);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+    return () => {
+      resize.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
   const [motionPaused, setMotionPaused] = useState(false);
   return <>
-    <section id={s.key} className="p-hero">
+    <section id={s.key} className="p-hero" data-past-actions={passedActions}>
+      {s.image && <link rel="preload" as="image" href={mediaUrl(s.image)!} media="(min-width: 720px)" fetchPriority="high" />}
+      {c.new_year_decor && <div className="p-winter" aria-hidden="true"><span>❄</span><span>❄</span><span>❄</span><span>❄</span></div>}
       <div className="p-container p-hero-grid">
         <div className="p-hero-copy">
           <p className="p-hero-descriptor">{s.subtitle}</p>
@@ -50,7 +77,7 @@ function Hero({ s }: { s: HomeSection }) {
             <p className="p-hero-installments"><LegalIcon name="calendar" size={20} />{t('hero.installments')}</p>
             <p className="p-hero-free-consultation"><LegalIcon name="messages-text" size={20} />{t('hero.free_consultation')}</p>
           </div>
-          <div className="p-actions"><Action action={s.cta} /><Action action={s.secondary} secondary /></div>
+          <div className="p-actions" ref={actions}><Action action={s.cta} /><Action action={s.secondary} secondary /></div>
           <ul className="p-hero-features p-feature-icons">{s.items.slice(0, 3).map((item, i) => <li key={i}><ItemIcon item={item} /><span>{item.title}</span></li>)}</ul>
           <p className="p-hero-notice">{s.footnote}</p>
         </div>
@@ -58,7 +85,7 @@ function Hero({ s }: { s: HomeSection }) {
           {s.image && <>
             <picture>
               {s.image_mobile && <source media="(max-width: 640px)" srcSet={mediaUrl(s.image_mobile)!} />}
-              <Image src={mediaUrl(s.image)!} alt={s.image_alt} width={1024} height={1280} priority fetchPriority="high" sizes="(max-width: 720px) 100vw, 48vw" style={{ objectPosition: s.image_position }} />
+              <Image src={mediaUrl(s.image)!} alt={s.image_alt} width={1024} height={1280} loading="lazy" sizes="(max-width: 720px) 100vw, 48vw" style={{ objectPosition: s.image_position }} />
             </picture>
             <div className="p-hero-orbit" aria-hidden="true">
               <span className="p-hero-orbit-item p-hero-orbit-scales"><LegalIcon name="law-svgrepo-com" size={34} /></span>
@@ -79,6 +106,46 @@ function Hero({ s }: { s: HomeSection }) {
 }
 function Problems({ s }: { s: HomeSection }) {
   return <section id={s.key} className="p-section"><div className="p-container"><SectionHeading section={s} /><ul className="p-problem-grid p-feature-icons">{s.items.map((item, i) => <li key={i}><ItemIcon item={item} /><div><h3>{item.title}</h3>{item.text && <p>{item.text}</p>}</div></li>)}</ul><div className="p-support-strip"><div><strong>{s.side_title}</strong><span>{s.side_text}</span></div><Action action={s.cta} /></div></div></section>;
+}
+function Mortgage({ s }: { s: HomeSection }) {
+  const conditions = s.body.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const image = mediaUrl(s.image);
+  return (
+    <section id={s.key} aria-labelledby={`${s.key}-title`} className="p-section p-section-tint p-mortgage">
+      <div className="p-container">
+        <div className={`p-mortgage-intro${image ? ' p-mortgage-intro-photo' : ''}`}>
+          <div className="p-mortgage-copy">
+            <h2 id={`${s.key}-title`}>{s.title}</h2>
+            {s.subtitle && <p>{s.subtitle}</p>}
+            <Action action={s.cta} icon="messages-text" />
+          </div>
+          {image && <figure className="p-mortgage-photo">
+            <picture>
+              {image === '/images/mortgage-keys.webp' && <source
+                srcSet="/images/mortgage-keys-400.webp 400w, /images/mortgage-keys-560.webp 560w, /images/mortgage-keys-800.webp 800w, /images/mortgage-keys.webp 1120w"
+                sizes="(max-width: 760px) calc(100vw - 32px), (max-width: 1228px) 44vw, 514px"
+              />}
+              <Image src={image} alt={s.image_alt} fill style={{ objectPosition: s.image_position }} />
+            </picture>
+          </figure>}
+        </div>
+        <div className="p-mortgage-details">
+          {!!conditions.length && <div className="p-mortgage-panel">
+            <h3>Условия</h3>
+            <ul className="p-mortgage-conditions">{conditions.map((line, i) => <li key={i}>{line}</li>)}</ul>
+          </div>}
+          {!!s.items.length && <div className="p-mortgage-panel">
+            <h3>Что даёт соглашение</h3>
+            <ul className="p-mortgage-benefits p-feature-icons">{s.items.map((item, i) => <li key={i}>
+              <ItemIcon item={item} />
+              <div><h4>{item.title}</h4>{item.text && <p>{item.text}</p>}</div>
+            </li>)}</ul>
+          </div>}
+        </div>
+        {s.footnote && <p className="p-mortgage-note">{s.footnote} <a className="p-link" href="https://www.consultant.ru/document/cons_doc_LAW_39331/774bd23faf3466a6e948f888b91268ca7470ea98/">Статья 213.10-1 закона № 127-ФЗ</a>.</p>}
+      </div>
+    </section>
+  );
 }
 function Debts({ s }: { s: HomeSection }) {
   const t = useCopy();
@@ -128,10 +195,10 @@ function Team({ s }: { s: HomeSection }) {
                     <h3>{member.name}</h3>
                     <p className="p-team-role">{member.role}</p>
                     {specializations.length ? (
-                      <ul className="p-team-practice p-feature-icons">
-                        {specializations.map((text, index) => <li key={text}><span className="p-icon-well"><LegalIcon name={index === 0 ? 'memo-list-shield' : 'law-svgrepo-com'} size={20} /></span><span>{text}</span></li>)}
+                      <ul className="p-team-practice">
+                        {specializations.map(text => <li key={text}>{text}</li>)}
                       </ul>
-                    ) : member.description && <p className="p-team-description p-feature-icons"><span className="p-icon-well"><LegalIcon name="diagram-nested" size={20} /></span><span>{member.description}</span></p>}
+                    ) : member.description && <p className="p-team-description">{member.description}</p>}
                   </div>
                   <dl className="p-team-details">
                     <div><dt>{t('team.experience')}</dt><dd>{member.is_demo ? t('team.pending_experience') : member.experience_text}</dd></div>
@@ -144,44 +211,6 @@ function Team({ s }: { s: HomeSection }) {
           })}
         </div>
         <div className="p-support-strip p-team-support"><div className="p-team-support-copy p-feature-icons"><span className="p-icon-well"><LegalIcon name="users-group-simple-alt" size={28} /></span><strong>{s.side_title}</strong></div><TeamContactActions section={s} /></div>
-      </div>
-    </section>
-  );
-}
-function Timeline({ s }: { s: HomeSection }) {
-  const reduceMotion = useReducedMotion();
-  return <section id={s.key} className="p-section"><div className="p-container"><SectionHeading section={s} /><ol className="p-timeline p-feature-icons">{s.items.map((item, i) => <WorkflowStep item={item} index={i} reduceMotion={!!reduceMotion} key={i} />)}</ol><div className="p-process-note p-feature-icons"><span className="p-icon-well"><LegalIcon name="users-group-simple-alt" size={28} /></span><div><p>{s.body}</p><p className="p-timing-note">{s.footnote}</p></div><Action action={s.cta} icon="messages-text" /></div></div></section>;
-}
-function WorkflowStep({ item, index, reduceMotion }: { item: HomeItem; index: number; reduceMotion: boolean }) {
-  const [seen, setSeen] = useState(false);
-  const duration = item.duration_label && <span className="p-duration"><LegalIcon name="clock" size={15} />{item.duration_label}</span>;
-  return (
-    <motion.li className="p-timeline-step" data-seen={seen} initial={false}
-      whileInView={reduceMotion ? undefined : { opacity: [0, 1], y: [16, 0] }}
-      viewport={{ once: true, amount: .15 }} onViewportEnter={() => setSeen(true)}
-      transition={{ duration: reduceMotion ? 0 : .5, delay: reduceMotion ? 0 : index % 4 * .065, ease: [.22, 1, .36, 1] }}>
-      <span className="p-step-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-      <div className="p-step-desktop p-step-card"><ItemIcon item={item} /><h3>{item.title}</h3>{duration}<p>{item.text}</p></div>
-      <details className="p-step-mobile p-step-card" open={index === 0}>
-        <summary><ItemIcon item={item} /><span className="p-step-mobile-copy"><span className="p-step-mobile-title">{item.title}</span>{duration}</span><span className="p-step-chevron" aria-hidden="true" /></summary>
-        <div className="p-step-panel"><p>{item.details || item.text}</p></div>
-      </details>
-    </motion.li>
-  );
-}
-function FaqSection({ s, showMocks = false }: { s: HomeSection; showMocks?: boolean }) {
-  const t = useCopy();
-  return (
-    <section id={s.key} className="p-section p-faq-section">
-      <div className="p-container">
-        <header className="p-section-heading"><div><p className="p-section-eyebrow">{t('faq.eyebrow')}</p><h2>{s.title}</h2>{s.subtitle && <p>{s.subtitle}</p>}</div></header>
-        <div className="p-faq-layout">
-          <div className="p-faq-main">{showMocks && !s.records?.length ? <FaqMockList /> : <FaqList records={(s.records || []) as FAQ[]} />}</div>
-          <aside className="p-faq-aside">
-            {s.image && <figure className="p-faq-photo"><Image src={mediaUrl(s.image)!} alt={s.image_alt} fill sizes="(max-width: 719px) 100vw, (max-width: 900px) 40vw, 440px" style={{ objectPosition: s.image_position }} /></figure>}
-            <div className="p-faq-help"><h3>{s.side_title}</h3>{s.side_text && <p>{s.side_text}</p>}<div className="p-faq-help-actions"><Action action={s.cta} secondary icon={s.cta.action === 'phone' ? 'phone' : undefined} /><Action action={s.secondary} icon={s.secondary.action === 'phone' ? 'phone' : undefined} /></div></div>
-          </aside>
-        </div>
       </div>
     </section>
   );
@@ -211,7 +240,37 @@ function AiBanner({ s }: { s: HomeSection }) {
 export function ContactSection({ section: s, standalone = false }: { section: HomeSection; standalone?: boolean }) {
   const c = useContacts(); const t = useCopy();
   const mapId = c.map_constructor_id && /^[a-zA-Z0-9_-]+$/.test(c.map_constructor_id) ? c.map_constructor_id : '';
-  return <section id={s.key} className="p-section p-contact-section"><div className="p-container"><header className="p-section-heading"><div><p className="p-section-eyebrow">{t('contact.eyebrow')}</p>{standalone ? <h1>{s.title}</h1> : <h2>{s.title}</h2>}<p>{s.subtitle}</p></div></header>
+  const map = <>
+    {mapId && <LazyYandexMap constructorId={mapId} title={c.address} />}
+    {c.route_url?.startsWith('https://') && <a className="p-link p-contact-route" href={c.route_url} target="_blank" rel="noopener noreferrer"><LegalIcon name="location-pin-area" size={21} />{t('contact.route')}</a>}
+  </>;
+  if (!standalone) {
+    const defaultPhoto = s.image === '/images/team/oleg-contact-premium-phone.webp';
+    return <section id={s.key} className={consultation.section}>
+      <div className={consultation.wrap}>
+        <div className={consultation.grid}>
+          <div className={consultation.panel}>
+            <h2>{s.side_title === 'Записаться на консультацию' ? 'Бесплатная консультация' : s.side_title || s.title}</h2>
+            <p>{s.side_text}</p>
+            <LeadForm />
+          </div>
+          <aside>
+            {s.image && <div className={consultation.photo}><Image src={defaultPhoto ? '/images/oleg-faq.webp' : mediaUrl(s.image)!}
+              alt={s.image_alt} fill sizes="(max-width:750px) 92vw, 460px"
+              style={{ objectPosition: defaultPhoto ? '50% 10%' : s.image_position }} /></div>}
+            <address>
+              <a href={c.tel}><LegalIcon name="phone" size={21} />{c.phone}</a>
+              <a href={`mailto:${c.email}`}><LegalIcon name="envelope" size={21} />{c.email}</a>
+              <div><LegalIcon name="location-pin-area" size={21} />{c.address}</div>
+              <div><LegalIcon name="calendar" size={21} />{c.working_hours}</div>
+            </address>
+          </aside>
+        </div>
+        {map}
+      </div>
+    </section>;
+  }
+  return <section id={s.key} className="p-section p-contact-section"><div className="p-container"><header className="p-section-heading"><div><p className="p-section-eyebrow">{t('contact.eyebrow')}</p><h1>{s.title}</h1><p>{s.subtitle}</p></div></header>
     <div className="p-contacts-grid">
       <div className="p-contact-details">
         {s.image && <figure className="p-contact-photo"><Image src={mediaUrl(s.image)!} alt={s.image_alt} fill sizes="(max-width: 900px) 100vw, 50vw" style={{ objectPosition: s.image_position }} /><figcaption><strong>{t('contact.person_name')}</strong><span>{t('contact.person_role')}</span></figcaption></figure>}
@@ -223,8 +282,7 @@ export function ContactSection({ section: s, standalone = false }: { section: Ho
       </div>
       <div className="p-contact-form"><div className="p-contact-form-heading p-feature-icons"><span className="p-icon-well"><LegalIcon name="memo-check-list-pen" size={24} /></span><div><h3>{s.side_title}</h3><p>{s.side_text}</p></div></div><LeadForm /></div>
     </div>
-    {mapId && <div className="p-contact-map"><LazyYandexMap constructorId={mapId} title={c.address} height={300} /></div>}
-    {c.route_url?.startsWith('https://') && <a className="p-link p-contact-route" href={c.route_url} target="_blank" rel="noopener noreferrer"><LegalIcon name="location-pin-area" size={21} />{t('contact.route')}</a>}
+    {map}
   </div></section>;
 }
 export function HomeSectionByKind({ kind }: { kind: string }) {
@@ -235,11 +293,19 @@ export function HomeSectionByKind({ kind }: { kind: string }) {
 export function Homepage({ showCaseMocks = false, showReviewMocks = false, showFaqMocks = false, showPostMocks = false }: { showCaseMocks?: boolean; showReviewMocks?: boolean; showFaqMocks?: boolean; showPostMocks?: boolean }) {
   const data = useHomepage();
   if (!data) return <div className="p-container p-unavailable"><h1>Правовой Пилигрим</h1><p>Не удалось загрузить страницу. Обновите её или свяжитесь с кабинетом.</p><a className="p-button" href="tel:+79965057050">+7 (996) 505-70-50</a></div>;
-  return <>{data.sections.map(section => renderSection(section, showCaseMocks, showReviewMocks, showFaqMocks, showPostMocks))}</>;
+  const sections = data.sections.map(section =>
+    renderSection(section, showCaseMocks, showReviewMocks, showFaqMocks, showPostMocks)
+  );
+  const team = data.sections.findIndex(section => section.kind === 'team');
+  const contacts = data.sections.findIndex(section => section.kind === 'contacts');
+  const position = team >= 0 ? team + 1 : contacts >= 0 ? contacts : sections.length;
+  sections.splice(position, 0, <Coverage key="nationwide-coverage" />);
+  return <>{sections}</>;
 }
 function renderSection(s: HomeSection, showCaseMocks = false, showReviewMocks = false, showFaqMocks = false, showPostMocks = false) {
     switch (s.kind) {
       case 'hero': return <Hero key={s.key} s={s} />;
+      case 'mortgage': return <Mortgage key={s.key} s={s} />;
       case 'problems': return <Problems key={s.key} s={s} />;
       case 'team': return <Team key={s.key} s={s} />;
       case 'debts': return <Debts key={s.key} s={s} />;
@@ -249,8 +315,8 @@ function renderSection(s: HomeSection, showCaseMocks = false, showReviewMocks = 
       case 'contacts': return <ContactSection key={s.key} section={s} />;
       case 'faq': return <FaqSection key={s.key} s={s} showMocks={showFaqMocks} />;
       case 'ai': return <AiBanner key={s.key} s={s} />;
-      case 'reviews': return <section key={s.key} id={s.key} className="p-section p-section-tint"><div className="p-container"><SectionHeading section={s} />{showReviewMocks && !s.records?.length ? <ReviewMockGrid /> : <ReviewGrid records={(s.records || []) as Review[]} carousel />}<ReviewPlatforms /></div></section>;
-      case 'posts': return <section key={s.key} id={s.key} className="p-section p-section-tint"><div className="p-container"><SectionHeading section={s} />{showPostMocks && !s.records?.length ? <PostMockGrid /> : <PostGrid records={(s.records || []) as BlogPost[]} />}</div></section>;
+      case 'reviews': return <section key={s.key} id={s.key} className="p-section-tint">{showReviewMocks && !s.records?.length ? <div className="p-container p-section"><SectionHeading section={s} /><ReviewMockGrid /></div> : <ReviewShowcase title={s.title} records={(s.records || []) as Review[]} />}</section>;
+      case 'posts': return showPostMocks && !s.records?.length ? <section key={s.key} id={s.key} className="p-section p-section-tint"><div className="p-container"><SectionHeading section={s} /><PostMockGrid /></div></section> : <HomePosts key={s.key} section={s} />;
       default: return null;
     }
 }

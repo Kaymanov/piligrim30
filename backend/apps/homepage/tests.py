@@ -5,10 +5,12 @@ from io import StringIO
 from unittest.mock import patch
 from uuid import uuid4
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.core import signing
 from django.core.cache import caches
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.forms.models import model_to_dict
 from django.test import TestCase
 from apps.blog.models import BlogPost
 from apps.cases.models import Case
@@ -60,11 +62,110 @@ class HomepageIntegrationTests(TestCase):
                                 ('homerevision', HomeRevision.objects.first())]:
             self.assertEqual(self.client.get(f'/admin/homepage/{model}/{instance.pk}/change/').status_code, 200)
 
+    def test_publish_card_from_admin_releases_only_the_selected_profile(self):
+        editor = get_user_model().objects.create_superuser('publisher', 'publisher@example.test', 'local-password')
+        self.client.force_login(editor)
+        member, other = list(TeamMember.objects.all()[:2])
+        url = f'/admin/homepage/teammember/{member.pk}/change/'
+        self.assertContains(self.client.get(url), 'Сохранить и опубликовать карточку')
+        original = deepcopy(HomePage.objects.get().published_payload)
+        other.role = 'Черновик другого юриста'
+        other.save(update_fields=['role'])
+        HomeSection.objects.filter(key='hero').update(title='Черновик другой секции')
+        form = model_to_dict(member, exclude=['image'])
+        form.update(role='Новая должность', sort_order=999)
+
+        self.assertEqual(self.client.post(url, {**form, '_save': '1'}).status_code, 302)
+        self.assertEqual(HomePage.objects.get().published_payload, original)
+        response = self.client.post(url, {**form, '_publish_card': '1'}, follow=True)
+        self.assertContains(response, 'Карточка опубликована')
+        public = self.client.get('/api/v1/homepage/').json()
+        self.assertEqual(public['version'], original['version'] + 1)
+        self.assertEqual(public['team'][-1]['id'], member.pk)
+        self.assertEqual(public['team'][-1]['role'], form['role'])
+        self.assertEqual(public['team'][:-1], [row for row in original['team'] if row['id'] != member.pk])
+        published = HomePage.objects.get().published_payload
+        self.assertEqual(published['sections'], original['sections'])
+        self.assertEqual(HomeRevision.objects.get(version=public['version']).payload, published)
+
+        response = self.client.post(url, {**form, 'published': False, '_publish_card': '1'}, follow=True)
+        self.assertContains(response, 'Карточка скрыта с сайта')
+        self.assertEqual(self.client.get('/api/v1/homepage/').json()['team'], public['team'][:-1])
+
+    def test_editor_without_publish_permission_cannot_use_card_button(self):
+        editor = get_user_model().objects.create_user('staff-editor', is_staff=True)
+        permission = Permission.objects.get(content_type__app_label='homepage', codename='change_teammember')
+        editor.user_permissions.add(permission)
+        self.client.force_login(editor)
+        member = TeamMember.objects.first()
+        url = f'/admin/homepage/teammember/{member.pk}/change/'
+        original_role = member.role
+        original_version = HomePage.objects.get().version
+        self.assertNotContains(self.client.get(url), 'Сохранить и опубликовать карточку')
+        form = model_to_dict(member, exclude=['image'])
+        form.update(role='Запрещённая публикация', _publish_card='1')
+        self.assertEqual(self.client.post(url, form).status_code, 403)
+        member.refresh_from_db()
+        self.assertEqual(member.role, original_role)
+        self.assertEqual(HomePage.objects.get().version, original_version)
+
     def test_composition_uses_bounded_queries_for_all_sections_and_quiz_options(self):
         with self.assertNumQueries(8):
             payload = build_draft()
         self.assertEqual(len(payload['questions']), 6)
-        self.assertEqual(len(payload['sections']), 12)
+        self.assertEqual(len(payload['sections']), 13)
+        self.assertEqual([section['key'] for section in payload['sections'][:3]], ['hero', 'mortgage', 'problems'])
+
+    def test_mortgage_install_publishes_only_the_new_block_before_problems(self):
+        HomeSection.objects.get(key='mortgage').delete()
+        publish('previous homepage')
+        page = HomePage.objects.get(pk=1)
+        previous = deepcopy(page.published_payload)
+        HomeSection.objects.filter(key='hero').update(title='Другой черновик')
+
+        call_command('install_mortgage_section', publish=True, stdout=StringIO())
+        page.refresh_from_db()
+        sections = page.published_payload['sections']
+        position = [section['key'] for section in sections].index('mortgage')
+        self.assertEqual(sections[position + 1]['key'], 'problems')
+        self.assertEqual(sections[:position] + sections[position + 1:], previous['sections'])
+        self.assertEqual(sections[position]['cta']['action'], 'lead')
+        self.assertEqual(len(sections[position]['items']), 2)
+        self.assertEqual(page.published_payload['team'], previous['team'])
+        self.assertEqual(list(HomeSection.objects.values_list('key', flat=True)[:3]), ['hero', 'mortgage', 'problems'])
+
+        version = page.version
+        call_command('install_mortgage_section', publish=True, stdout=StringIO())
+        page.refresh_from_db()
+        self.assertEqual(page.version, version)
+
+    def test_mortgage_admin_publishes_conditions_and_inline_benefits(self):
+        editor = get_user_model().objects.create_superuser('mortgage-editor', 'editor@example.test', 'local-password')
+        self.client.force_login(editor)
+        mortgage = HomeSection.objects.get(key='mortgage')
+        url = f'/admin/homepage/homesection/{mortgage.pk}/change/'
+        response = self.client.get(url)
+        self.assertContains(response, 'Сохранить и опубликовать секцию')
+        self.assertContains(response, 'name="body"')
+        self.assertContains(response, 'name="image"')
+        formset = response.context['inline_admin_formsets'][0].formset
+        data = model_to_dict(mortgage, exclude=['image', 'image_mobile'])
+        data.update(body='Новое условие', _publish_mortgage='1')
+        data.update({field.html_name: field.value() for field in formset.management_form})
+        for form in formset.initial_forms:
+            data.update({form.add_prefix(key): value for key, value in
+                         model_to_dict(form.instance, exclude=['image']).items()})
+        data[formset.initial_forms[0].add_prefix('title')] = 'Новое преимущество'
+        original = deepcopy(HomePage.objects.get(pk=1).published_payload)
+        HomeSection.objects.filter(key='hero').update(title='Другой черновик')
+
+        response = self.client.post(url, data, follow=True)
+        self.assertContains(response, 'Секция опубликована')
+        payload = HomePage.objects.get(pk=1).published_payload
+        section = next(entry for entry in payload['sections'] if entry['key'] == mortgage.key)
+        self.assertEqual(section['body'], 'Новое условие')
+        self.assertEqual(section['items'][0]['title'], 'Новое преимущество')
+        self.assertEqual(payload['sections'][0], original['sections'][0])
 
     def test_bootstrap_preserves_editorial_records_and_editor_changes(self):
         BlogPost.objects.create(title='Можно списать долги?', slug='old-slug', content='<p>Старый текст без замены.</p>', status='published')

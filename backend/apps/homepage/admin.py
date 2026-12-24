@@ -1,13 +1,13 @@
 from django.conf import settings
 from django.contrib import admin, messages
 from django.core import signing
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import redirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 from .models import (HomePage, HomeSection, SectionItem, TeamMember, Selection,
                      InterfaceText, NavigationLink, QuizQuestion, QuizOption, HomeRevision)
-from .services import publish
+from .services import publish, publish_mortgage_section, publish_team_member
 
 
 @admin.register(HomePage)
@@ -66,6 +66,7 @@ class SelectionInline(admin.TabularInline):
 
 @admin.register(HomeSection)
 class HomeSectionAdmin(admin.ModelAdmin):
+    change_form_template = 'admin/homepage/homesection/change_form.html'
     list_display = ('title', 'kind', 'sort_order', 'enabled', 'image_preview')
     list_editable = ('sort_order', 'enabled')
     list_filter = ('kind', 'enabled')
@@ -73,19 +74,45 @@ class HomeSectionAdmin(admin.ModelAdmin):
     inlines = [ItemInline, SelectionInline]
     readonly_fields = ('image_preview',)
 
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        context['can_publish_mortgage'] = bool(obj and obj.kind == 'mortgage'
+                                                and self.has_change_permission(request, obj)
+                                                and request.user.has_perm('homepage.publish_homepage'))
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def save_model(self, request, obj, form, change):
+        if '_publish_mortgage' in request.POST and (
+            not change or obj.kind != 'mortgage' or not request.user.has_perm('homepage.publish_homepage')
+        ):
+            raise PermissionDenied
+        super().save_model(request, obj, form, change)
+
+    def response_change(self, request, obj):
+        if '_publish_mortgage' not in request.POST:
+            return super().response_change(request, obj)
+        try:
+            version = publish_mortgage_section(obj, request.user.get_username())
+        except ValidationError as exc:
+            self.message_user(request, f'Черновик сохранён. {" ".join(exc.messages)}', messages.ERROR)
+        else:
+            status = 'Секция опубликована' if obj.enabled else 'Секция скрыта с сайта'
+            self.message_user(request, f'{status}. Версия главной {version}.', messages.SUCCESS)
+        return redirect(request.path)
+
     def get_readonly_fields(self, request, obj=None):
         return ('image_preview', 'key', 'kind') if obj else ('image_preview',)
 
     def get_inlines(self, request, obj=None):
         if not obj:
             return []
-        if obj.kind in ('hero', 'problems', 'debts', 'timeline'):
+        if obj.kind in ('hero', 'mortgage', 'problems', 'debts', 'timeline'):
             return [ItemInline]
         return [SelectionInline] if obj.kind in ('cases', 'reviews', 'faq', 'posts') else []
 
     def get_fieldsets(self, request, obj=None):
         used = {
             'hero': ('title', 'subtitle', 'body', 'footnote', 'side_title', 'side_text'),
+            'mortgage': ('title', 'subtitle', 'body', 'footnote'),
             'problems': ('title', 'subtitle', 'side_title', 'side_text'),
             'team': ('title', 'subtitle', 'side_title'),
             'debts': ('title', 'body', 'footnote'),
@@ -104,6 +131,8 @@ class HomeSectionAdmin(admin.ModelAdmin):
         ]
         if kind == 'hero':
             groups[-1][1]['fields'] += ('image_mobile',)
+        if kind == 'mortgage':
+            groups[1][1]['description'] = 'В поле «Текст / пояснение» вводите каждое условие с новой строки. Преимущества редактируются в пунктах секции ниже.'
         if kind not in ('quiz', 'contacts'):
             groups.append(('Основное действие', {'fields': ('cta_label', 'cta_action', 'cta_href')}))
         if kind in ('hero', 'team', 'faq', 'cases'):
@@ -121,9 +150,29 @@ class HomeSectionAdmin(admin.ModelAdmin):
 
 @admin.register(TeamMember)
 class TeamMemberAdmin(admin.ModelAdmin):
+    change_form_template = 'admin/homepage/teammember/change_form.html'
     list_display = ('name', 'role', 'sort_order', 'published', 'is_demo')
     list_editable = ('sort_order', 'published', 'is_demo')
     search_fields = ('name',)
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        can_edit = self.has_add_permission(request) if add else self.has_change_permission(request, obj)
+        context['can_publish_card'] = can_edit and request.user.has_perm('homepage.publish_homepage')
+        return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def save_model(self, request, obj, form, change):
+        publish_card = '_publish_card' in request.POST
+        if publish_card and not request.user.has_perm('homepage.publish_homepage'):
+            raise PermissionDenied
+        super().save_model(request, obj, form, change)
+        if publish_card:
+            try:
+                version = publish_team_member(obj, request.user.get_username())
+            except ValidationError as exc:
+                self.message_user(request, f'Черновик сохранён. {" ".join(exc.messages)}', messages.ERROR)
+            else:
+                status = 'Карточка опубликована' if obj.published else 'Карточка скрыта с сайта'
+                self.message_user(request, f'{status}. Версия главной {version}.', messages.SUCCESS)
 
     def has_delete_permission(self, request, obj=None):
         return False  # Archive via published=False; old leads and snapshots retain identity.

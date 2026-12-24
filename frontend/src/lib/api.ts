@@ -59,6 +59,7 @@ export function mediaUrl(path: string | null | undefined): string | null {
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface SiteSettings {
+  new_year_decor?: boolean;
   site_name: string;
   phone: string;
   email: string;
@@ -78,7 +79,18 @@ export interface SiteSettings {
   google_analytics_id: string;
 }
 
+export interface CatalogItem {
+  id: number;
+  kind: 'card' | 'line' | 'note';
+  title: string;
+  description: string;
+  image: string | null;
+  default_image: string;
+}
+
 export interface Service extends SEOFields {
+  keep_catalog?: boolean;
+  catalog_items?: CatalogItem[];
   id: number;
   title: string;
   slug: string;
@@ -131,6 +143,9 @@ export interface Case extends SEOFields {
   slug: string;
   debt_amount: string;
   case_duration: string;
+  card_title?: string;
+  card_summary?: string;
+  card_result?: string;
   client_problem: string;
   what_was_done: string;
   result: string;

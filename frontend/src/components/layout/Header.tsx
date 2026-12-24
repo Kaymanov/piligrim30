@@ -8,7 +8,7 @@ import { useTheme } from '@/components/providers/ThemeProvider';
 import { LegalIcon } from '@/components/ui/LegalIcon';
 import { openCallback, openChat } from '@/lib/modal-events';
 import { mediaUrl } from '@/lib/api';
-import { homepageLink } from '@/lib/navigation';
+import { homepageLink, onHomeNavigation } from '@/lib/navigation';
 
 function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
   const theme = useTheme();
@@ -105,7 +105,7 @@ export function Header() {
   return <>
     <a className="p-skip" href="#main-content">{t('skip')}</a>
     <header ref={header} role={menu ? 'dialog' : undefined} aria-modal={menu || undefined} aria-label={menu ? t('header.menu') : undefined} className={`p-header${scrolled ? ' p-header-scrolled' : ''}${menu ? ' p-header-menu-open' : ''}`}><div className="p-header-inner"><div className="p-header-row">
-      <Link href="/" className="p-brand" onClick={() => setMenu(false)}><Image src={mediaUrl(c.logo) || '/images/logo.webp'} alt="" width={34} height={48} priority /><span><strong>{c.site_name}</strong><small>{c.subtitle}</small></span></Link>
+      <Link href="/" onNavigate={onHomeNavigation} className="p-brand" onClick={() => setMenu(false)}><Image src={mediaUrl(c.logo) || '/images/logo.webp'} alt="" width={34} height={48} priority /><span><strong>{c.site_name}</strong><small>{c.subtitle}</small></span></Link>
       <nav className="p-desktop-nav" aria-label={t('header.menu')}>{links.map(x => <Link key={x.href} href={x.href}>{x.label}</Link>)}</nav>
       <div className="p-header-actions"><ThemeToggle /><a className="p-header-phone" href={c.tel}>{c.phone}<small>{c.working_hours}</small></a><button type="button" className="p-button p-button-outline p-ai-button" onClick={() => { setMenu(false); openChat(); }}><LegalIcon name={t('header.ai_icon')} /><span className="p-ai-label">{t('header.ai')}</span></button><motion.button ref={menuButton} type="button" className="p-icon-button p-menu-toggle" onClick={() => setMenu(current => !current)} aria-label={t('header.menu')} aria-expanded={menu} aria-controls={menuId} tabIndex={0} whileTap={reducedMotion ? undefined : { scale: .9 }}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

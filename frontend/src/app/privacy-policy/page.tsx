@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/Container";
 
 export const generateMetadata = staticMetadata("/privacy-policy", {
   title: "Политика конфиденциальности",
+  description: "Политика конфиденциальности «Правового Пилигрима». Какие данные собирает сайт, для чего их используют, как хранят и защищают персональные данные.",
 });
 
 export default function PrivacyPolicyPage() {

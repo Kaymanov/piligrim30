@@ -1,0 +1,64 @@
+.page { max-width: 1230px; padding: 38px 26px; margin: auto; line-height: 1.5; }
+.banner {
+  display: grid;
+  grid-template-columns: 55% 45%;
+  align-items: center;
+  padding: 42px 5%;
+  border-radius: 28px;
+  background: radial-gradient(ellipse at 82% 55%, #264a92, #142c53 70%);
+  color: white;
+}
+.banner h1 { font-size: clamp(36px, 4vw, 55px); font-weight: 700; line-height: 1.08; letter-spacing: -.05em; }
+.banner p { font-size: 18px; color: #d8e6ff; max-width: 465px; margin: 20px 0 30px; }
+.banner svg { width: 100%; display: block; }
+.actions { display: flex; gap: 12px; }
+.actions a {
+  font-weight: 600;
+  color: #183877;
+  background: white;
+  border: 1px solid white;
+  border-radius: 11px;
+  padding: 14px 22px;
+  font-size: 15px;
+}
+.actions a + a { background: transparent; color: white; border-color: #809cc6; }
+.actions a:focus-visible { outline-color: white; }
+.links { display: flex; gap: 15px; margin-top: 22px; }
+.links a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  padding: 18px 22px;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.links a::after { content: '→'; font-size: 23px; color: var(--navy); }
+.page a:hover { filter: brightness(.93); box-shadow: 0 6px 18px #204a8620; }
+@media (prefers-reduced-motion: no-preference) {
+  .needle { transform-origin: 240px 172px; animation: turn 6s ease-in-out infinite; }
+}
+@keyframes turn {
+  0%, 100% { transform: rotate(0); }
+  40% { transform: rotate(-30deg); }
+  65% { transform: rotate(9deg); }
+}
+@media (max-width: 900px) {
+  .banner { padding: 30px 4%; }
+  .links { gap: 8px; }
+  .links a { padding: 13px; font-size: 14px; }
+  .banner p { font-size: 16px; }
+}
+@media (max-width: 740px) {
+  .page { padding: 18px 14px; }
+  .banner { grid-template-columns: 1fr; padding: 12px 20px 26px; border-radius: 22px; text-align: center; }
+  .banner svg { grid-row: 1; width: min(78%, 265px); margin: auto; }
+  .banner h1 { font-size: clamp(25px, 7vw, 34px); }
+  .banner p { font-size: 15px; margin: 13px auto 19px; }
+  .actions { justify-content: center; gap: 8px; }
+  .actions a { padding: 12px 6px; flex: 1; font-size: 14px; }
+  .links { display: grid; margin-top: 14px; }
+  .links a { padding: 10px 16px; font-size: 15px; }
+}

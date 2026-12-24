@@ -1,109 +1,120 @@
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
-import { ServicePage } from "@/components/templates/ManagedServicePage";
+import Image from "next/image";
+import { getServicePageSSR } from "@/lib/server-api";
+import { sanitizeHtml } from "@/lib/sanitize";
+import { mediaUrl } from "@/lib/api";
+import "../bankrotstvo-fizicheskih-lic/service.css";
+import { CallLawyer } from "./CallLawyer";
+import "./collectors.css";
 
 export const generateMetadata = staticMetadata("/kollektory", {
-  title: "Защита от коллекторов в Астрахани — прекратим звонки",
-  description:
-    "Защищаем права должников от незаконных действий коллекторов. Прекращаем звонки, угрозы и давление по ФЗ №230. Жалобы в ФССП и прокуратуру. Бесплатная консультация.",
+  title: "Защита от коллекторов — помощь юриста по всей России",
+  description: "Поможем оценить действия коллекторов, собрать подтверждения нарушений и подготовить жалобу. Консультируем дистанционно во всех регионах России.",
 });
 
-export default function KollektoryPage() {
-  return (
-    <>
+const defaultHeading = "Защита от коллекторов по всей России";
+const anchors = ["about", "limits", "when", "steps"];
+const fallback = `
+<h2>С чем Вы столкнулись?</h2>
+<h3>Постоянно звонят с разных номеров</h3><p>Покажите юристу историю вызовов за несколько дней. По датам, времени и названиям организаций он проверит, как часто с Вами связывался каждый взыскатель.</p>
+<h3>Звонят рано утром или поздно вечером</h3><p>Отметьте время звонков и город, где Вы находились. Юрист сопоставит эти данные с датами вызовов и проверит, были ли нарушения.</p>
+<h3>Пишут с угрозами или оскорбляют</h3><p>Сохраните переписку целиком, чтобы были видны отправитель, даты и содержание сообщений. Юрист поможет описать произошедшее в жалобе.</p>
+<h3>Беспокоят родственников или коллег</h3><p>Расскажите, кому звонили, как представился собеседник и что он сообщил о долге. Юрист уточнит обстоятельства разговора и предложит дальнейшие действия.</p>
+<h3>Требуют вернуть чужой долг</h3><p>Вспомните, кого спрашивали и от имени какой организации звонили. Поможем составить обращение с просьбой проверить номер и прекратить ошибочные звонки.</p>
+<h2>Что запрещено коллекторам</h2>
+<p>При взыскании долга нельзя угрожать расправой, оказывать психологическое давление, унижать человека или вводить его в заблуждение о размере долга.</p>
+
+<h3>Как часто могут звонить?</h3>
+<ul><li><strong>1</strong>раз в сутки</li><li><strong>2</strong>раза в неделю</li><li><strong>8</strong>раз в месяц</li></ul>
+<p>Это общие пределы для разговоров по инициативе взыскателя, в том числе с голосовым роботом. Лимиты считают отдельно по каждому обязательству за календарную неделю и месяц. Пропущенный вызов сам по себе разговором не считается.</p>
+
+<h3>Когда звонить нельзя?</h3>
+<p>В рабочие дни <strong>с 22:00 до 08:00</strong></p><p>В выходные и нерабочие праздники <strong>с 20:00 до 09:00</strong></p>
+<p>Время местное, по известному взыскателю месту жительства или пребывания должника. Закон № 230-ФЗ, <a href="https://www.consultant.ru/document/cons_doc_LAW_200497/d273bf73ebb15b14ee63a919fb795a39c21d260a/">статья 6</a> и <a href="https://www.consultant.ru/document/cons_doc_LAW_200497/89ed8935f0c77db72c94afba79dd97160ca915a4/">статья 7</a>.</p>
+<h2>Что подготовить к консультации</h2><ul><li><strong>Если Вам звонят</strong> Снимок журнала вызовов с номерами, датами и временем. Если помните имя собеседника и компанию, запишите их.</li><li><strong>Если Вам пишут</strong> Снимки экрана с сообщениями, именем или номером отправителя. Оставьте видимыми дату и время.</li></ul><p>Если записей нет, начните с рассказа о том, что произошло.</p>
+
+<h2>Как поможет юрист</h2><p>Изучим материалы и объясним, есть ли основания для жалобы. Если они есть, подберём адресата, подготовим обращение и приложим подтверждающие документы.</p>`;
+
+export default async function CollectorsPage() {
+  const service = await getServicePageSSR("kollektory");
+  const heading = service?.h1 || service?.title || defaultHeading;
+  // CKEditor uses H2 for sections and H3 for situations in the first section.
+  const sections = sanitizeHtml(service?.content || fallback).trim().split(/(?=<h2\b)/i);
+  const [intro, ...categories] = sections[0].split(/<h3\b[^>]*>/i);
+  sections[0] = intro;
+
+  return <div className="bankruptcy-service collectors">
     <StaticSchema path="/kollektory" />
-    <ServicePage
-      slug="kollektory"
-      title="Защита от коллекторов"
-      h1="Защита от коллекторов в Астрахани"
-      description="Остановим незаконные звонки, угрозы и давление коллекторов. Защищаем ваши права по Федеральному закону №230-ФЗ. Первая консультация — бесплатно."
-      whenNeeded={[
-        "Коллекторы звонят больше допустимого числа раз",
-        "Звонки поступают в ночное время",
-        "Коллекторы угрожают или оскорбляют",
-        "Сообщают о долге вашим родственникам или работодателю",
-        "Приходят домой или на работу без приглашения",
-        "Оказывают психологическое давление",
-      ]}
-      steps={[
-        {
-          title: "Бесплатная консультация",
-          description: "Оцениваем ситуацию и объясняем ваши права",
-        },
-        {
-          title: "Фиксация нарушений",
-          description:
-            "Помогаем собрать доказательства: записи звонков, скриншоты, свидетельства",
-        },
-        {
-          title: "Подача жалоб",
-          description: "Направляем жалобы в ФССП, Роскомнадзор и прокуратуру",
-        },
-        {
-          title: "Уведомление коллектора",
-          description:
-            "Направляем официальный отказ от взаимодействия через нотариуса или почту",
-        },
-        {
-          title: "Банкротство при необходимости",
-          description:
-            "Если долги непосильны — запускаем процедуру банкротства, которая останавливает все требования кредиторов по закону",
-        },
-      ]}
-    >
-      {/* Extra informational block */}
-      <section className="bg-gradient-to-br from-slate-50 via-blue-50 to-sky-50 py-12 md:py-16 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Что запрещено коллекторам по закону
-          </h2>
-          <p className="mt-3 text-slate-600 dark:text-slate-400">
-            Деятельность коллекторов строго регулируется Федеральным законом
-            №230-ФЗ «О защите прав и законных интересов физических лиц при
-            осуществлении деятельности по возврату просроченной задолженности».
-          </p>
-          <ul className="mt-6 space-y-3">
-            {[
-              "Звонить чаще 1 раза в сутки, 2 раз в неделю, 8 раз в месяц",
-              "Беспокоить с 22:00 до 8:00 в будни и с 20:00 до 9:00 в выходные",
-              "Угрожать, оскорблять или применять психологическое давление",
-              "Сообщать о долге третьим лицам без согласия должника",
-              "Скрывать своё имя и организацию при звонке",
-              "Вводить в заблуждение о размере долга или последствиях",
-            ].map((item) => (
-              <li key={item} className="flex items-start gap-3">
-                <svg
-                  className="mt-0.5 h-5 w-5 shrink-0 text-red-500"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-                <span className="text-slate-700 dark:text-slate-300">
-                  {item}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/50 dark:bg-amber-900/10">
-            <p className="text-sm font-medium text-amber-900 dark:text-amber-400">
-              💡 Важно знать
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-amber-800 dark:text-amber-300">
-              Если у вас нет имущества и нет возможности платить — банкротство
-              полностью прекращает все требования кредиторов и коллекторов по
-              закону. Позвоните нам для бесплатной оценки ситуации.
-            </p>
+    <div className="tint">
+      <div className="wrap">
+        <nav className="crumb" aria-label="Хлебные крошки">
+          <a href="/">Главная</a> / <a href="/services">Услуги</a> / {service?.title || "Защита от коллекторов"}
+        </nav>
+        <div className="hero">
+          <div>
+            <div className="tag">Юридическое сопровождение</div>
+            <h1>{heading === defaultHeading ? <>Защита<br />от коллекторов <span>по всей России</span></> : heading}</h1>
+            <p className="desc">{service?.short_description || "Вам звонят по ночам, пишут с угрозами или беспокоят близких? Разберём звонки и переписку, проверим действия взыскателей и поможем подготовить жалобу."}</p>
+            <div className="benefits">
+              <div className="free">
+                <i aria-hidden="true" style={{ maskImage: "url(/images/legal/memo-check-circle.svg)" }} />
+                Бесплатная консультация
+              </div>
+            </div>
+            <div className="actions">
+              <a className="btn" href="/#contact">
+                <i aria-hidden="true" style={{ maskImage: "url(/images/legal/messages-text.svg)" }} />
+                Записаться на консультацию
+              </a>
+              <CallLawyer />
+            </div>
           </div>
+          <figure>
+            <Image src={mediaUrl(service?.cover_image) || "/images/collector-call.webp"}
+              alt="Входящий звонок и блокнот для записи деталей разговора"
+              width={1536} height={1024} sizes="(max-width: 740px) 91vw, 45vw" priority />
+          </figure>
         </div>
-      </section>
-    </ServicePage>
-    </>
-  );
+      </div>
+    </div>
+    <div className="wrap">
+      <div className="read">
+        <aside>
+          <strong>На этой странице</strong>
+          <a href="#about"><small>01</small>Ваша ситуация</a>
+          <a href="#limits"><small>02</small>Ограничения по закону</a>
+          <a href="#when"><small>03</small>Что подготовить</a>
+          <a href="#steps"><small>04</small>Помощь юриста</a>
+        </aside>
+        <article>{sections.map((html,index) => (
+          <section key={index} id={anchors[index] ?? 'section-'+index}>
+            <div dangerouslySetInnerHTML={{__html: html}} />
+            {index === 0 && categories.length > 0 && (
+              <div className="steps">
+                {categories.map((category, i) => {
+                  const [title, body] = category.split(/<\/h3>/i);
+                  return (
+                    <details name="situation" key={i} open={i === 0}>
+                      <summary data-n={String(i + 1).padStart(2, "0")}>
+                        <span dangerouslySetInnerHTML={{ __html: title }} />
+                      </summary>
+                      <div className="detail" dangerouslySetInnerHTML={{ __html: body }} />
+                    </details>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ))}</article>
+      </div>
+      <div className="cta">
+        <div>
+          <h2>Обсудим Вашу ситуацию?</h2>
+          <p>Первая консультация бесплатна.</p>
+        </div>
+        <a className="btn outline" href="/#contact">Записаться на консультацию</a>
+      </div>
+    </div>
+  </div>;
 }

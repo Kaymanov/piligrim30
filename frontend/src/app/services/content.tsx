@@ -1,58 +1,70 @@
 "use client";
 import Image from 'next/image';
-import { PageIntro } from '@/components/ui/PageIntro';
-import { LegalIcon } from '@/components/ui/LegalIcon';
+import { useState } from 'react';
+import { useContacts } from '@/components/providers/HomepageProvider';
+import { Dialog } from '@/components/ui/Dialog';
+import '../bankrotstvo-fizicheskih-lic/service.css';
+import './catalog.css';
+
 import { openLeadModal } from '@/lib/modal-events';
-import type { Service } from '@/lib/api';
+import { mediaUrl, type Service } from '@/lib/api';
 
 const ADDITIONAL_SERVICES = [
   {
     title: "Жилищные споры",
     description:
       "Защита прав в жилищных правоотношениях, споры с управляющими компаниями, выселение, вселение.",
-    image: "/images/service-img/housing.webp",
+    caption: "Вселение, выселение и споры об использовании жилья.",
+    image: "/images/catalog/housing.webp",
   },
   {
     title: "Наследственные споры",
     description:
       "Оспаривание завещаний, восстановление сроков, раздел наследственного имущества.",
-    image: "/images/service-img/inheritance.webp",
+    caption: "Завещания, сроки принятия наследства и раздел имущества.",
+    image: "/images/catalog/inheritance.webp",
   },
   {
     title: "Защита прав потребителей",
     description:
       "Возврат товаров, компенсация за некачественные услуги, претензии и суды.",
-    image: "/images/service-img/consumers.webp",
+    caption: "Возврат товара и претензии к качеству услуг.",
+    image: "/images/catalog/consumers.webp",
   },
   {
     title: "Семейные споры",
     description:
       "Расторжение брака, раздел имущества, алименты, определение места жительства детей.",
-    image: "/images/service-img/family.webp",
+    caption: "Развод, алименты, раздел имущества и споры о детях.",
+    image: "/images/catalog/family.webp",
   },
   {
     title: "Трудовые споры",
     description:
       "Незаконное увольнение, невыплата зарплаты, восстановление на работе.",
-    image: "/images/service-img/labor.webp",
+    caption: "Увольнение, задержка зарплаты и восстановление на работе.",
+    image: "/images/catalog/labor.webp",
   },
   {
     title: "Защита интересов участников СВО",
     description:
       "Юридическая помощь участникам СВО и членам их семей по любым правовым вопросам.",
-    image: "/images/service-img/svo.webp",
+    caption: "Помощь участникам СВО и членам их семей.",
+    image: "/images/catalog/svo.webp",
   },
   {
     title: "Споры в ЖКХ",
     description:
       "Перерасчёт коммунальных платежей, споры с ресурсоснабжающими организациями.",
-    image: "/images/service-img/zhkh.webp",
+    caption: "Перерасчёт платежей и споры с поставщиками услуг.",
+    image: "/images/catalog/zhkh.webp",
   },
   {
     title: "Прочие юридические вопросы",
     description:
       "Любые правовые ситуации — проконсультируем и поможем найти решение.",
-    image: "/images/service-img/other.webp",
+    caption: "Обсудим Ваш вопрос и предложим дальнейшие действия.",
+    image: "/images/catalog/other.webp",
   },
 ];
 
@@ -67,11 +79,81 @@ const SERVICE_LIST = [
   "Работа по исполнительным производствам (с приставами)",
 ];
 
+const defaultNote = "Консультация по вопросам, не связанным с прохождением процедуры банкротства граждан — платная, стоимость составляет 1 000 рублей за 1 час.";
+const oldIntro = "Помимо банкротства физических лиц, наш кабинет оказывает юридические услуги в любых видах правоотношений.";
+const intro = "Поможем разобраться в споре, подготовим документы и представим Ваши интересы в суде.";
+
 export default function ServicesPage({ managed }: { managed?: Service | null }) {
-  return <><PageIntro eyebrow="Юридический кабинет" title={managed?.h1 || managed?.title || 'Юридические услуги в Астрахани'} description={managed?.short_description || 'Помимо банкротства физических лиц, наш кабинет оказывает юридические услуги в любых видах правоотношений.'} />
-    <section className="p-section"><div className="p-container"><header className="p-section-heading"><div><p className="p-section-eyebrow">Направления работы</p><h2>Дополнительные услуги</h2><p>Юридическая помощь по широкому спектру правовых вопросов</p></div></header>
-    <div className="p-additional-grid">{ADDITIONAL_SERVICES.map(service=><article className="p-additional-card" key={service.title}><div className="p-additional-cover"><Image src={service.image} alt="" fill sizes="(max-width: 719px) 100vw, (max-width: 1100px) 50vw, 25vw"/></div><div><h3>{service.title}</h3><p>{service.description}</p></div></article>)}</div>
-    </div></section>
-    <section className="p-section p-section-tint"><div className="p-container"><header className="p-section-heading"><div><p className="p-section-eyebrow">Чем поможем</p><h2>Перечень услуг</h2><p>Полный список юридических услуг, которые мы оказываем</p></div></header><ul className="p-service-situation-list p-feature-icons">{SERVICE_LIST.map(item=><li key={item}><span className="p-icon-well"><LegalIcon name="memo-check-circle" size={22}/></span><span>{item}</span></li>)}</ul><div className="p-additional-note"><h3>Обратите внимание</h3><p>Консультация по вопросам, не связанным с прохождением процедуры банкротства граждан — платная, стоимость составляет 1 000 рублей за 1 час.</p></div><button type="button" className="p-button" onClick={()=>openLeadModal()}>Получить консультацию</button></div></section>
-  </>;
+  const contacts = useContacts();
+  const [selected, setSelected] = useState<number | null>(null);
+  const items = managed?.keep_catalog ? managed.catalog_items : undefined;
+  const cards = items?.filter(item => item.kind === 'card').map(item => {
+    const photo = item.default_image?.replace('/images/service-img/', '/images/catalog/');
+    const original = ADDITIONAL_SERVICES.find(card => card.image === photo);
+    return {
+      ...item,
+      image: mediaUrl(item.image) || photo || '/images/catalog/other.webp',
+      // Keep abbreviated captions only for unchanged seed descriptions.
+      caption: original && original.description === item.description ? original.caption : item.description,
+    };
+  }) ?? ADDITIONAL_SERVICES.map((card, id) => ({ ...card, id }));
+  const lines = items?.filter(item => item.kind === 'line') ?? SERVICE_LIST.map((title, id) => ({ title, id }));
+  const notes = items?.filter(item => item.kind === 'note') ?? [
+    { id: 0, title: 'Обратите внимание', description: defaultNote },
+  ];
+  const current = cards.find(card => card.id === selected);
+  const heading = managed?.h1 || managed?.title || 'Юридические услуги по всей России';
+  const description = managed?.short_description;
+  const terms = notes.map(note => note.description === defaultNote && note.title === 'Обратите внимание'
+    ? <p key={note.id}>Консультация по вопросам, не связанным с банкротством граждан<strong>1 000 ₽ за час</strong></p>
+    : <p key={note.id}><b>{note.title}</b><br />{note.description}</p>);
+
+  function book() {
+    setSelected(null);
+    openLeadModal(current ? { initialMessage: current.title } : undefined);
+  }
+
+  return <div className="bankruptcy-service services-page">
+    <div className="tint">
+      <div className="wrap">
+        <nav className="crumb" aria-label="Хлебные крошки"><a href="/">Главная</a> / Иные юридические услуги</nav>
+        <div className="intro">
+          <div>
+            <h1>{heading === 'Юридические услуги по всей России' ? <>Юридические услуги <span>по всей России</span></> : heading}</h1>
+            <p className="desc">{!description || description === oldIntro ? intro : description}</p>
+          </div>
+          <div className="price">{terms}
+            <button type="button" className="btn" onClick={book}>Записаться на консультацию</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {cards.length > 0 && <section className="wrap catalog">
+      <h2>С чем Вам нужна помощь?</h2>
+      <div className="cards">{cards.map(card => (
+        <button key={card.id} type="button" className="card" aria-haspopup="dialog" onClick={() => setSelected(card.id)}>
+          <Image alt="" src={card.image} width={960} height={640}
+            sizes="(max-width:580px) 31vw, (max-width:1100px) 45vw, 280px" />
+          <b>{card.title}</b><span>{card.caption}</span><em>Консультация</em>
+        </button>
+      ))}</div>
+    </section>}
+    {lines.length > 0 && <section className="work">
+      <div className="wrap">
+        <h2>Чем поможет юрист</h2>
+        <ul>{lines.map(line => <li key={line.id}>{line.title}</li>)}</ul>
+      </div>
+    </section>}
+    <div className="wrap">
+      <div className="cta">
+        <div><h2>Не нашли свой вопрос?</h2><p>Позвоните, чтобы уточнить, сможем ли мы помочь.</p></div>
+        <a className="btn outline" href={contacts.tel}>{contacts.phone}</a>
+      </div>
+    </div>
+    <Dialog open={!!current} onClose={() => setSelected(null)} title={current?.title ?? ''} className="catalog-dialog">
+      <p>{current?.description}</p>
+      {terms}
+      <button type="button" className="btn" onClick={book}>Записаться на консультацию</button>
+    </Dialog>
+  </div>;
 }

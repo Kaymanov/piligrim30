@@ -20,6 +20,14 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('U
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `overflow at ${width}`);
       assert.equal(await page.locator('.p-problem-grid>li').count(), 8);
       assert.equal(await page.locator('.p-timeline>li').count(), 8);
+      const workflow = page.locator('.p-workflow');
+      const controls = workflow.locator('.p-workflow-controls button');
+      assert.ok(await controls.first().isDisabled());
+      if (width <= 980) await workflow.locator('select').selectOption('7');
+      else await workflow.locator('.p-timeline button').last().click();
+      assert.equal(await workflow.locator('.p-workflow-meta:visible span').first().textContent(), 'Этап 8 из 8');
+      await controls.last().click();
+      assert.ok(await controls.first().isDisabled());
       assert.equal(await page.locator('.p-team-card').count(), 3);
       assert.equal(await page.locator('a[href^="https://max.ru/"]').count() > 0, true);
       if (width < 720) {
@@ -105,6 +113,19 @@ if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname)) throw Error('U
       assert.equal(await page.locator('h1').count(), 1, path);
     }
     checks.push('existing sections and service routes return 200');
+    await page.setViewportSize({ width: 777, height: 626 });
+    const missing = await page.goto(base + '/missing-home-scroll-test', { waitUntil: 'networkidle' });
+    assert.equal(missing.status(), 404);
+    await page.getByRole('link', { name: 'На главную', exact: true }).click();
+    await page.locator('.p-hero').waitFor();
+    await page.waitForLoadState('networkidle');
+    assert.equal(await page.evaluate(() => window.scrollY), 0, '404 to home');
+    for (const selector of ['header .p-brand', 'footer a[href="/"]']) {
+      await page.evaluate(() => window.scrollTo({ top: 2400, behavior: 'instant' }));
+      await page.locator(selector).first().click();
+      await page.waitForFunction(() => window.scrollY === 0);
+    }
+    checks.push('404 and both brand links return to the top of the homepage');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ checks, browserErrors: errors }, null, 2));
   } finally { await browser.close(); }

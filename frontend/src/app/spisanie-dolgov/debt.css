@@ -1,0 +1,5 @@
+.bankruptcy-service.debt-service summary::after { margin-left: auto; }
+.debt-service #when ul { margin-top: 20px; }
+.debt-service #steps p + p { margin-top: 16px; }
+.debt-service #steps a { color: var(--navy); font-weight: 600; }
+.debt-service #steps a:hover { text-decoration: underline; }

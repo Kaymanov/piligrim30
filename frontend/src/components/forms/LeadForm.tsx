@@ -7,7 +7,7 @@ import type { QuizResult } from '@/lib/homepage';
 import { LegalIcon } from '@/components/ui/LegalIcon';
 import { trackLeadSubmitted } from '@/lib/analytics';
 
-export function LeadForm({ sourcePage, quiz, lawyer, callback = false }: { sourcePage?: string; quiz?: QuizResult; lawyer?: number; callback?: boolean }) {
+export function LeadForm({ sourcePage, quiz, lawyer, initialMessage = '', callback = false }: { sourcePage?: string; quiz?: QuizResult; lawyer?: number; initialMessage?: string; callback?: boolean }) {
   const t = useCopy();
   const data = useHomepage();
   const id = useId();
@@ -16,7 +16,7 @@ export function LeadForm({ sourcePage, quiz, lawyer, callback = false }: { sourc
   const requestId = useRef<string | null>(null);
   const pending = useRef(false);
   const [state, setState] = useState<'form' | 'sending' | 'success'>('form');
-  const [fields, setFields] = useState({ name: '', phone: '', message: '', consent: false, channel: 'phone', website: '' });
+  const [fields, setFields] = useState({ name: '', phone: '', message: initialMessage, consent: false, channel: 'phone', website: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => { ts.current = Date.now(); getCSRFToken().catch(() => {}); }, []);
   const error = (key: string) => errors[key] ? <p className="p-field-error" id={`${id}-${key}-error`}>{errors[key]}</p> : null;

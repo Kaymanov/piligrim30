@@ -1,0 +1,10 @@
+{% extends "admin/change_form.html" %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  {% if can_publish_mortgage %}
+    <div class="submit-row">
+      <input type="submit" name="_publish_mortgage" value="Сохранить и опубликовать секцию">
+    </div>
+  {% endif %}
+{% endblock %}

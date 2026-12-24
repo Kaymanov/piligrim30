@@ -1,5 +1,11 @@
 from django.contrib import admin
-from .models import Service
+from .models import CatalogItem, Service
+
+class CatalogInline(admin.StackedInline):
+    model = CatalogItem
+    extra = 0
+    fields = (('kind', 'sort_order'), 'title', 'description', 'image')
+
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
@@ -20,3 +26,12 @@ class ServiceAdmin(admin.ModelAdmin):
         )}),
         ('Публикация', {'fields': ('is_featured', 'status', 'published_at', 'created_at', 'updated_at')}),
     )
+
+    def get_inlines(self, request, obj):
+        return [CatalogInline] if obj and obj.slug == 'services' else []
+
+    def get_fieldsets(self, request, obj=None):
+        groups = super().get_fieldsets(request, obj)
+        if obj and obj.slug == 'services':
+            return (groups[0], ('Каталог', {'fields': ('keep_catalog',)}), *groups[1:])
+        return groups

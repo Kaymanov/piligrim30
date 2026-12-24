@@ -14,6 +14,12 @@ def image_data(obj):
             'image_alt': obj.image_alt, 'image_position': obj.image_position}
 
 
+def team_member_data(member):
+    fields = ('id', 'name', 'role', 'description', 'experience_text', 'education',
+              'specialization_one', 'specialization_two', 'button_label', 'is_demo')
+    return {**{field: getattr(member, field) for field in fields}, **image_data(member)}
+
+
 def build_draft():
     sections = []
     for section in HomeSection.objects.filter(enabled=True).prefetch_related('items', 'selections'):
@@ -29,10 +35,7 @@ def build_draft():
         s['selection'] = [{k: getattr(v, k + '_id') for k in ('post', 'case', 'review', 'faq')}
                           for v in section.selections.all()]
         sections.append(s)
-    team = [{**{k: getattr(t, k) for k in ('id', 'name', 'role', 'description', 'experience_text',
-                                          'education', 'specialization_one', 'specialization_two',
-                                          'button_label', 'is_demo')}, **image_data(t)}
-            for t in TeamMember.objects.filter(published=True)]
+    team = [team_member_data(member) for member in TeamMember.objects.filter(published=True)]
     questions = [{'key': q.key, 'title': q.title, 'hint': q.hint, 'multiple': q.multiple,
                   'options': [{k: getattr(o, k) for k in ('code', 'label', 'exclusive')} for o in q.options.all()]}
                  for q in QuizQuestion.objects.prefetch_related('options')]
@@ -78,6 +81,46 @@ def publish(author='', restore=None):
     page.save(update_fields=['version', 'published_payload', 'published_at'])
     HomeRevision.objects.create(version=page.version, payload=payload, author=author)
     return page.version
+
+
+@transaction.atomic
+def publish_team_member(member, author):
+    page = HomePage.objects.select_for_update().filter(pk=1).first()
+    if not page or not page.published_payload:
+        raise ValidationError('Сначала опубликуйте главную страницу.')
+
+    payload = deepcopy(page.published_payload)
+    team = [entry for entry in payload['team'] if entry['id'] != member.pk]
+    if member.published:
+        # Move only this card. Other published cards keep their relative order.
+        predecessors = TeamMember.objects.filter(pk__in=[entry['id'] for entry in team])
+        position = predecessors.filter(sort_order__lt=member.sort_order).count()
+        position += predecessors.filter(sort_order=member.sort_order, pk__lt=member.pk).count()
+        team.insert(position, team_member_data(member))
+    if team != payload['team']:
+        payload['team'] = team
+        return publish(author, restore=payload)
+    return page.version
+
+
+@transaction.atomic
+def publish_mortgage_section(section, author):
+    page = HomePage.objects.select_for_update().get(pk=section.page_id)
+    payload = deepcopy(page.published_payload)
+    if not payload.get('sections'):
+        raise ValidationError('Сначала опубликуйте главную страницу.')
+
+    sections = [entry for entry in payload['sections'] if entry['key'] != section.key]
+    if section.enabled:
+        position = next((i for i, entry in enumerate(sections) if entry['kind'] == 'problems'), None)
+        if position is None:
+            raise ValidationError('Сначала опубликуйте секцию «Когда обратиться».')
+        entry = next(entry for entry in build_draft()['sections'] if entry['key'] == section.key)
+        sections.insert(position, entry)
+    if sections == payload['sections']:
+        return page.version
+    payload['sections'] = sections
+    return publish(author, restore=payload)
 
 
 def resolve_records(payload):

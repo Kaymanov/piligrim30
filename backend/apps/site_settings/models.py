@@ -5,6 +5,8 @@ from django.core.validators import RegexValidator
 
 class SiteSettings(models.Model):
     site_name = models.CharField(max_length=150, default="Правовой Пилигрим", verbose_name=_("Название сайта"))
+    new_year_decor = models.BooleanField("Новогодний декор", default=True, db_default=True,
+        help_text="Ветки ели и снежинки на главной странице на широких экранах.")
     phone = models.CharField(max_length=50, blank=True, verbose_name=_("Телефон"))
     email = models.EmailField(blank=True, verbose_name=_("Email"))
     address = models.TextField(blank=True, verbose_name=_("Адрес"))
