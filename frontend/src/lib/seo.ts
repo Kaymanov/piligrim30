@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { maxPreview } from "./max-preview";
 import { cache } from "react";
+import shareCards from "./share-cards.json";
+
+const cardsByPath = new Map(Object.entries(shareCards));
 
 export const PRODUCTION_ORIGIN = "https://piligrim30.ru";
 
@@ -67,7 +72,15 @@ export async function buildMetadata(
   const title = seo.seo_title || fallback.title;
   const description = seo.seo_description || fallback.description || config.default_description;
   const canonical = seo.canonical_url || `${PRODUCTION_ORIGIN}${path}`;
-  const image = publicImageURL(seo.og_image || config.default_og_image);
+  const card = cardsByPath.get(path);
+  const origin = process.env.SITE_URL === "https://test.piligrim30.ru"
+    ? process.env.SITE_URL
+    : PRODUCTION_ORIGIN;
+  const max = maxPreview(path, (await headers()).get("user-agent"));
+  const previewTitle = max?.[0] ?? (seo.og_title || title);
+  const previewDescription = max?.[1] ?? (seo.og_description || description);
+  const image = max ? origin + "/share/max-logo-v1.png" : publicImageURL(seo.og_image)
+    ?? (card ? origin + card : publicImageURL(config.default_og_image));
   return {
     title: { absolute: title },
     description,
@@ -77,15 +90,15 @@ export async function buildMetadata(
       follow: productionIndexingAllowed() && seo.is_followable !== false,
     },
     openGraph: {
-      title: seo.og_title || title,
-      description: seo.og_description || description,
+      title: previewTitle,
+      description: previewDescription,
       url: canonical, type: "website", locale: "ru_RU", siteName: config.site_name,
       ...(image && { images: [image] }),
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
-      title: seo.og_title || title,
-      description: seo.og_description || description,
+      card: image && !max ? "summary_large_image" : "summary",
+      title: previewTitle,
+      description: previewDescription,
       ...(image && { images: [image] }),
     },
   };
