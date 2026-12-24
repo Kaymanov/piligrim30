@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import Image from 'next/image';
 import { useState } from 'react';
 import { useContacts } from '@/components/providers/HomepageProvider';
@@ -116,7 +117,7 @@ export default function ServicesPage({ managed }: { managed?: Service | null }) 
   return <div className="bankruptcy-service services-page">
     <div className="tint">
       <div className="wrap">
-        <nav className="crumb" aria-label="Хлебные крошки"><a href="/">Главная</a> / Иные юридические услуги</nav>
+        <nav className="crumb" aria-label="Хлебные крошки"><Link href="/">Главная</Link> / Иные юридические услуги</nav>
         <div className="intro">
           <div>
             <h1>{heading === 'Юридические услуги по всей России' ? <>Юридические услуги <span>по всей России</span></> : heading}</h1>

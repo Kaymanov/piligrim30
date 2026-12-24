@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
 import Image from "next/image";
@@ -44,7 +45,7 @@ export default async function TurnkeyPage() {
 <div className="tint">
 <div className="wrap">
 <div className="crumb">
-<a href="/">Главная</a> / <a href="/services">Услуги</a> / {service?.title || 'Банкротство под ключ'}</div>
+<Link href="/">Главная</Link> / <Link href="/services">Услуги</Link> / {service?.title || 'Банкротство под ключ'}</div>
 <div className="hero">
 <div>
 <div className="tag">Юридическое сопровождение</div>
@@ -63,9 +64,9 @@ export default async function TurnkeyPage() {
       </div>
 
 <div className="actions">
-<a className="btn" href="/#contact">
-<i aria-hidden="true" style={{maskImage:"url(/images/legal/messages-text.svg)"}} /> Записаться на консультацию</a>
-<a className="btn outline" href="/#quiz">Проверить за 1 минуту</a>
+<Link className="btn" href="/#contact">
+<i aria-hidden="true" style={{maskImage:"url(/images/legal/messages-text.svg)"}} /> Записаться на консультацию</Link>
+<Link className="btn outline" href="/#quiz">Проверить за 1 минуту</Link>
 </div>
 </div>
 <figure>
@@ -117,9 +118,9 @@ export default async function TurnkeyPage() {
 <div className="cta">
 <div>
 <h2>Остались вопросы?</h2>
-<p>Посмотрите <a href="/#faq">ответы на частые вопросы</a> или обсудите ситуацию с юристом.</p>
+<p>Посмотрите <Link href="/#faq">ответы на частые вопросы</Link> или обсудите ситуацию с юристом.</p>
 </div>
-<a className="btn outline" href="/#contact">Записаться на консультацию</a>
+<Link className="btn outline" href="/#contact">Записаться на консультацию</Link>
 </div>
 </div>
 

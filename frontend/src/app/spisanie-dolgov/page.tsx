@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BankruptcyOffer } from "@/components/templates/BankruptcyOffer";
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
@@ -38,7 +39,7 @@ export default async function DebtPage() {
 <div className="tint">
 <div className="wrap">
 <div className="crumb">
-<a href="/">Главная</a> / <a href="/services">Услуги</a> / {service?.title || 'Освобождение от долгов'}</div>
+<Link href="/">Главная</Link> / <Link href="/services">Услуги</Link> / {service?.title || 'Освобождение от долгов'}</div>
 <div className="hero">
 <div>
 <div className="tag">Юридическое сопровождение</div>
@@ -47,9 +48,9 @@ export default async function DebtPage() {
 <p className="desc">{service?.short_description || 'Разберём Ваши кредиты, займы и другие долги. Объясним, какие обязательства могут сохраниться после банкротства и какие документы понадобятся.'}</p>
 <BankruptcyOffer />
 <div className="actions">
-<a className="btn" href="/#contact">
-<i aria-hidden="true" style={{maskImage:"url(/images/legal/messages-text.svg)"}} /> Записаться на консультацию</a>
-<a className="btn outline" href="/#quiz">Проверить за 1 минуту</a>
+<Link className="btn" href="/#contact">
+<i aria-hidden="true" style={{maskImage:"url(/images/legal/messages-text.svg)"}} /> Записаться на консультацию</Link>
+<Link className="btn outline" href="/#quiz">Проверить за 1 минуту</Link>
 </div>
 </div>
 <figure>
@@ -95,9 +96,9 @@ export default async function DebtPage() {
 <div className="cta">
 <div>
 <h2>Остались вопросы?</h2>
-<p>Посмотрите <a href="/#faq">ответы на частые вопросы</a> или обсудите ситуацию с юристом.</p>
+<p>Посмотрите <Link href="/#faq">ответы на частые вопросы</Link> или обсудите ситуацию с юристом.</p>
 </div>
-<a className="btn outline" href="/#contact">Записаться на консультацию</a>
+<Link className="btn outline" href="/#contact">Записаться на консультацию</Link>
 </div>
 </div>
 

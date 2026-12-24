@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StaticSchema } from "@/components/seo/JsonLd";
 import { staticMetadata } from "@/lib/seo";
 import Image from "next/image";
@@ -49,7 +50,7 @@ export default async function CollectorsPage() {
     <div className="tint">
       <div className="wrap">
         <nav className="crumb" aria-label="Хлебные крошки">
-          <a href="/">Главная</a> / <a href="/services">Услуги</a> / {service?.title || "Защита от коллекторов"}
+          <Link href="/">Главная</Link> / <Link href="/services">Услуги</Link> / {service?.title || "Защита от коллекторов"}
         </nav>
         <div className="hero">
           <div>
@@ -63,10 +64,10 @@ export default async function CollectorsPage() {
               </div>
             </div>
             <div className="actions">
-              <a className="btn" href="/#contact">
+              <Link className="btn" href="/#contact">
                 <i aria-hidden="true" style={{ maskImage: "url(/images/legal/messages-text.svg)" }} />
                 Записаться на консультацию
-              </a>
+              </Link>
               <CallLawyer />
             </div>
           </div>
@@ -113,7 +114,7 @@ export default async function CollectorsPage() {
           <h2>Обсудим Вашу ситуацию?</h2>
           <p>Первая консультация бесплатна.</p>
         </div>
-        <a className="btn outline" href="/#contact">Записаться на консультацию</a>
+        <Link className="btn outline" href="/#contact">Записаться на консультацию</Link>
       </div>
     </div>
   </div>;
