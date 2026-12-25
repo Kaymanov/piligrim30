@@ -9,10 +9,10 @@ from rest_framework.views import APIView
 
 from .fallback import OFF_TOPIC_RESPONSE, get_fallback_response
 from .models import ChatLog
-from .prompts import LEGAL_DISCLAIMER, LEAD_CTA_MESSAGE, CTA_AFTER_MESSAGES
+from .prompts import CTA_AFTER_MESSAGES, GREETING_RESPONSE, LEAD_CTA_MESSAGE, LEGAL_DISCLAIMER
 from .rag import get_relevant_context
 from .serializers import ChatMessageSerializer
-from .services import AIChatService, AIServiceUnavailableError, is_on_topic
+from .services import AIChatService, AIServiceUnavailableError, is_greeting, is_on_topic
 from core.security import client_ip
 
 logger = logging.getLogger(__name__)
@@ -51,7 +51,10 @@ class ChatView(APIView):
         start_time = time.time()
 
         # Check off-topic (only for first message without context)
-        if not is_on_topic(message) and len(history) == 0:
+        if is_greeting(message):
+            reply = GREETING_RESPONSE
+            is_fallback = False
+        elif not is_on_topic(message) and len(history) == 0:
             reply = OFF_TOPIC_RESPONSE
             is_fallback = True
         else:
@@ -142,21 +145,19 @@ class ChatStreamView(APIView):
         # Snapshot history before streaming — avoids race condition
         history_snapshot = list(history)
 
-        # Check off-topic
-        if not is_on_topic(message) and len(history_snapshot) == 0:
-            return self._stream_text(OFF_TOPIC_RESPONSE)
-
-        # RAG context
-        rag_context = get_relevant_context(message)
-
-        service = AIChatService()
-        if not service.is_available():
-            return self._stream_text(get_fallback_response(message))
-
+        # Pure greetings use the current office information without calling the model.
         try:
-            stream = service.generate_response_stream(
-                message, history_snapshot, quiz_context, rag_context
-            )
+            if is_greeting(message):
+                stream = (text for text in (GREETING_RESPONSE,))
+            else:
+                if not is_on_topic(message) and len(history_snapshot) == 0:
+                    return self._stream_text(OFF_TOPIC_RESPONSE)
+                service = AIChatService()
+                if not service.is_available():
+                    return self._stream_text(get_fallback_response(message))
+                stream = service.generate_response_stream(
+                    message, history_snapshot, quiz_context, get_relevant_context(message)
+                )
 
             def event_stream():
                 full_reply = ""

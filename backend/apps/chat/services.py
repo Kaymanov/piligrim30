@@ -186,6 +186,11 @@ class AIChatService:
             raise AIServiceUnavailableError(f"Streaming error: {e}")
 
 
+
+def is_greeting(message: str) -> bool:
+    text = " ".join(message.casefold().split()).rstrip(".!?…")
+    return text in {"привет", "здравствуйте", "здравствуй", "доброе утро", "добрый день", "добрый вечер"}
+
 def is_on_topic(message: str) -> bool:
     """
     Проверяет, относится ли сообщение к теме банкротства/долгов.
