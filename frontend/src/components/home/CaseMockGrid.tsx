@@ -24,14 +24,14 @@ const examples = [
   },
 ];
 
-export function CaseMockGrid({ query = '' }: { query?: string }) {
+export function CaseMockGrid() {
   const t = useCopy();
   const [selected, setSelected] = useState<typeof examples[number] | null>(null);
   return (
     <div className="p-case-mocks">
       <p className="p-case-demo-note">{t('cases.demo_notice')}</p>
       <div className="p-case-mock-grid">
-        {examples.filter(item => `${item.title} ${item.situation} ${item.amount} ${item.duration}`.toLocaleLowerCase('ru-RU').includes(query.trim().toLocaleLowerCase('ru-RU'))).map(item => (
+        {examples.map(item => (
           <article className="p-case-mock-card" key={item.id}>
             <header className="p-case-mock-status"><span className="p-case-completed"><LegalIcon name="memo-check-circle" size={18} />{t('cases.completed')}</span><span className="p-case-demo-badge">{t('cases.demo_badge')}</span></header>
             <h3>{item.title}</h3>
@@ -42,7 +42,6 @@ export function CaseMockGrid({ query = '' }: { query?: string }) {
           </article>
         ))}
       </div>
-      {!examples.some(item => `${item.title} ${item.situation} ${item.amount} ${item.duration}`.toLocaleLowerCase('ru-RU').includes(query.trim().toLocaleLowerCase('ru-RU'))) && <p className="p-empty" role="status">{t('catalog.no_results')}</p>}
       <Dialog open={selected !== null} onClose={() => setSelected(null)} title={selected?.title || t('cases.demo_badge')} className="p-case-demo-dialog">
         {selected && <><p className="p-case-demo-note">{t('cases.demo_notice')}</p><dl className="p-case-mock-metrics"><div><dt>{t('cases.debt')}</dt><dd className="p-case-mock-amount">{selected.amount}</dd></div><div className="p-case-mock-duration"><dt>{t('cases.duration')}</dt><dd>{selected.duration}</dd></div></dl><h3>{t('cases.situation')}</h3><p>{selected.situation}</p><h3>{t('cases.work')}</h3><p>{selected.work}</p><h3>{t('cases.result')}</h3><p>{t('cases.outcome')}</p></>}
       </Dialog>

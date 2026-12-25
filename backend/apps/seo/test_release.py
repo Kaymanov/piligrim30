@@ -53,6 +53,15 @@ class SEOReleaseTests(TestCase):
         paths = {item['path'] for item in self.client.get('/api/v1/seo/sitemap/').json()}
         self.assertFalse({'/moved', '/spisanie-dolgov', '/admin', '/api', '/preview', '/icon', '/images'} & paths)
 
+    def test_legacy_services_redirects_to_the_only_catalog_url(self):
+        Service.objects.create(title='Старый каталог', slug='yuridicheskie-uslugi', status='published')
+        response = self.client.get('/api/v1/redirects/resolve/', {'path': '/yuridicheskie-uslugi'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {'new_path': '/services', 'status_code': 301})
+        paths = {item['path'] for item in self.client.get('/api/v1/seo/sitemap/').json()}
+        self.assertIn('/services', paths)
+        self.assertNotIn('/yuridicheskie-uslugi', paths)
+
     def test_service_takes_precedence_for_duplicate_slug(self):
         Page.objects.create(title='Документ', slug='shared', status='published', is_indexable=True)
         Service.objects.create(title='Услуга', slug='shared', status='published', seo_title='Приоритет услуги', is_indexable=False)
