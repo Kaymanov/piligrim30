@@ -18,7 +18,11 @@ export async function proxy(request: NextRequest) {
     // Next.js Proxy requires an absolute Location, including behind a proxy.
     const host = request.headers.get('host');
     const protocol = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-    if (host) destination.host = host;
+    if (host) {
+      // Assigning URL.host without a port retains any existing internal port.
+      destination.port = '';
+      destination.host = host;
+    }
     if (protocol === 'https' || protocol === 'http') destination.protocol = `${protocol}:`;
     if (destination.pathname.replace(/\/$/, '') === request.nextUrl.pathname.replace(/\/$/, '')) return NextResponse.next();
     if (!destination.search) destination.search = request.nextUrl.search;
